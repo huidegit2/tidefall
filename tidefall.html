@@ -12886,6 +12886,18 @@ function createNavigation(THREE, COVER) {
       p.z += dz / steps;
       resolve(p, radius);
     }
+    if (floor.length && !floor.some(([x,z,w,d]) =>
+      Math.abs(p.x-x)<=w/2-radius && Math.abs(p.z-z)<=d/2-radius)) {
+      const currentDeck=floor.find(([x,z,w,d])=>
+        Math.abs(p.x-x)<w/2+radius && Math.abs(p.z-z)<d/2+radius);
+      if (currentDeck) {
+        const [x,z,w,d]=currentDeck;
+        const dxEdge=w/2-radius-Math.abs(p.x-x);
+        const dzEdge=d/2-radius-Math.abs(p.z-z);
+        if (dxEdge<=dzEdge) p.x=x+Math.sign(p.x-x||1)*(w/2-radius);
+        else p.z=z+Math.sign(p.z-z||1)*(d/2-radius);
+      }
+    }
     return p;
   }
 
@@ -13548,7 +13560,17 @@ function routePath(path, chapter, stepIndex, kind) {
   if (chapter >= 5) return path?.map(([x,z]) => [x,z]);
   const base = routeBase[chapter];
   if (path) {
-    const points = path.map(([x,z]) => [clamp(x,-13,13),clamp(z,-11,11)+base]);
+    const points = path.map(([x,z]) => {
+      let px=clamp(x,-13,13), pz=clamp(z,-11,11)+base;
+      // The container lanes and relay pads sit against low route cover.
+      if (chapter===1 && (pz>=base+8.8 || Math.abs(px)>10.5 && pz>=base+1.6 && pz<=base+4.1)) {
+        px=clamp(px,-7.4,7.4);
+      }
+      if (chapter===2 && Math.abs(px)>9 && pz<base-9) px=Math.sign(px)*7.2;
+      if (chapter===3 && pz<base-8.8 && Math.abs(px)>9) px=Math.sign(px)*7.2;
+      if (chapter===4 && pz>base+8.5 && Math.abs(px)>8.2) px=Math.sign(px)*7.2;
+      return [px,pz];
+    });
     return points;
   }
   if (kind === 'advance') {

@@ -115,6 +115,18 @@ export function createNavigation(THREE, COVER) {
       p.z += dz / steps;
       resolve(p, radius);
     }
+    if (floor.length && !floor.some(([x,z,w,d]) =>
+      Math.abs(p.x-x)<=w/2-radius && Math.abs(p.z-z)<=d/2-radius)) {
+      const currentDeck=floor.find(([x,z,w,d])=>
+        Math.abs(p.x-x)<w/2+radius && Math.abs(p.z-z)<d/2+radius);
+      if (currentDeck) {
+        const [x,z,w,d]=currentDeck;
+        const dxEdge=w/2-radius-Math.abs(p.x-x);
+        const dzEdge=d/2-radius-Math.abs(p.z-z);
+        if (dxEdge<=dzEdge) p.x=x+Math.sign(p.x-x||1)*(w/2-radius);
+        else p.z=z+Math.sign(p.z-z||1)*(d/2-radius);
+      }
+    }
     return p;
   }
 
