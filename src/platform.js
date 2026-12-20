@@ -696,17 +696,21 @@ export function createPlatform(THREE, mergeGeometries, scene) {
       box(orange,[x+side*(w/2-.12),1.08,z],[.07,.08,d]);
     }
   }
-  for (let i=0;i<routeDecks.length-1;i++) {
-    const z=(routeDecks[i][1]+routeDecks[i+1][1])/2;
-    const bridge = new THREE.Mesh(new THREE.PlaneGeometry(11,1.8),routeMaterial);
+  for (let i=-1;i<routeDecks.length-1;i++) {
+    const z=i<0 ? (22+routeDecks[0][1]-routeDecks[0][3]/2)/2 : (routeDecks[i][1]+routeDecks[i+1][1])/2;
+    const width=i<0 ? 14 : 11;
+    const length=i<0 ? 13 : 1.8;
+    const bridge = new THREE.Mesh(new THREE.PlaneGeometry(width,length),routeMaterial);
     bridge.rotation.x=-Math.PI/2;
     bridge.position.set(0,.01,z);
     bridge.receiveShadow=true;
     scene.add(bridge);
-    box(dark,[0,-1.03,z],[11,2,1.8]);
+    box(dark,[0,-1.03,z],[width,2,length]);
     for(const side of sides) {
-      box(steel,[side*5.55,.52,z],[.12,1.12,1.8]);
-      box(orange,[side*5.55,1.08,z],[.07,.08,1.8]);
+      const rail=width/2-.45;
+      box(steel,[side*rail,.52,z],[.12,1.12,length]);
+      box(orange,[side*rail,1.08,z],[.07,.08,length]);
+      routeCover.push([side*rail,z,.28,length,1.35]);
     }
   }
   // Low cover marks the alternating sides of each combat platform. It is

@@ -60,10 +60,13 @@ const routeBase = [49,78,107,136,165];
 function routePath(path, chapter, stepIndex, kind) {
   if (chapter >= 5) return path?.map(([x,z]) => [x,z]);
   const base = routeBase[chapter];
-  if (path) return path.map(([x,z]) => [x,z+base]);
+  if (path) {
+    const points = path.map(([x,z]) => [clamp(x,-13,13),clamp(z,-11,11)+base]);
+    return points;
+  }
   if (kind === 'advance') {
     const start = base + 14 - Math.min(stepIndex*1.5,6);
-    return [[0,base+6],[0,base-11]];
+    return [[0,base+6],[0,base-7]];
   }
   return null;
 }
@@ -178,8 +181,10 @@ function releaseEnemy() {
   const index = encounter.spawned++;
   const kind = modelNames[task.roster[index % task.roster.length]];
   const base=zone<5 ? routeBase[zone] : 0;
-  const gates = [[0,-21],[-4,-19],[4,-19],[-13,-18],[13,-18],[-15,-10],[15,-10],[-15,7],[15,7],[-11,18],[11,18],[0,19]].map(([x,z])=>[x,z+base]);
-  const maxGate = zone === 0 && step === 0 ? 5 : 12;
+  const gates = zone<5
+    ? [[0,base-10],[-11,base-9],[11,base-9],[-12,base+3],[12,base+3],[-10,base+10],[10,base+10],[0,base+11]]
+    : [[0,-21],[-4,-19],[4,-19],[-13,-18],[13,-18],[-15,-10],[15,-10],[-15,7],[15,7],[-11,18],[11,18],[0,19]];
+  const maxGate = Math.min(gates.length, zone === 0 && step === 0 ? 5 : 12);
   let best, highest = -Infinity;
   for (let i=0;i<maxGate;i++) {
     const [x,z] = gates[i];
