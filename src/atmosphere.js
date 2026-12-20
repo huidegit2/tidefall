@@ -142,7 +142,7 @@ function stormWater(THREE, uniforms,coast) {
         float band = length(seaPoint.xy + ray.xy*ringDepth - vec2(0.,13.));
         float glow = exp(-.78*abs(band-13.7))*step(-42.,p.y)*step(ray.z,-.08);
         color += vec3(.86,.21,.024)*glow*(.42+fine.g)*reactorOn;
-        color = mix(color,mist,smoothstep(26.,118.,distanceToEye));
+        color = mix(color,mist,smoothstep(26.,170.,distanceToEye));
         gl_FragColor = vec4(color,1.);
         #include <colorspace_fragment>
       }`,
@@ -478,7 +478,9 @@ export function createAtmosphere(THREE, scene, camera, skyImage) {
   sky.frustumCulled = false;
   scene.add(sky);
 
-  const ocean = scene.children.find(object => object.geometry?.type === 'PlaneGeometry' && object.geometry.parameters.width === 330);
+  // The sea mesh grows with the approach route, so identify it by its stable
+  // harbour metadata instead of a fixed geometry width.
+  const ocean = scene.children.find(object => object.geometry?.type === 'PlaneGeometry' && object.userData?.beacons);
   let harbour;
   if (ocean) {
     ocean.material.dispose();
@@ -508,7 +510,8 @@ export function createAtmosphere(THREE, scene, camera, skyImage) {
         float speed = 13. + 7. * fract(position.x * 2.13);
         float age = tail * .020;
         vec3 p = position;
-        p.x = mod(p.x + wind * 2.23 * elapsed,48.) - 24. - wind*2.23*age;
+        p.x = cameraPosition.x + mod(p.x + wind * 2.23 * elapsed,48.) - 24. - wind*2.23*age;
+        p.z = cameraPosition.z + mod(p.z + 28.,56.) - 28.;
         p.y = mod(p.y - speed * elapsed,17.) + speed*age;
         vec4 view = modelViewMatrix*vec4(p,1.);
         float d = -view.z;
@@ -532,7 +535,8 @@ export function createAtmosphere(THREE, scene, camera, skyImage) {
       void main() {
         vec3 p = position;
         float phase = 2.7 * p.x + p.z;
-        p.x = mod(p.x + elapsed * wind * .64,48.) - 24.;
+        p.x = cameraPosition.x + mod(p.x + elapsed * wind * .64,48.) - 24.;
+        p.z = cameraPosition.z + mod(p.z + 28.,56.) - 28.;
         p.y = mod(p.y + elapsed * (.18 + .85*fire) + .27*sin(phase+elapsed),15.);
         p.z += sin(phase+.74*elapsed);
         vec4 view = modelViewMatrix * vec4(p,1.);

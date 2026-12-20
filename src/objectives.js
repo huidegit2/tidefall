@@ -480,7 +480,7 @@ export function createObjectives(THREE, mergeGeometries, scene, metal) {
   let lastProgress = 0;
   function set(kind) {
     active = kind;
-    zone.visible = Boolean(models[kind]);
+    zone.visible = kind === 'advance' || Boolean(models[kind]);
     for (const [name, model] of Object.entries(models)) model.visible = name === kind;
     lastProgress = 0;
     escort.rotation.y = 0;

@@ -350,7 +350,7 @@ function walkEnemy(e,dt,dist,t) {
   if (air) {
     const margin=manta ? 2.2 : 1.2;
     pos.x=clamp(pos.x+vx*speed,-18+margin,18-margin);
-    pos.z=clamp(pos.z+vz*speed,-24+margin,22-margin);
+    pos.z=clamp(pos.z+vz*speed,-24+margin,nav.rear-margin);
     const cruise=type.altitude+Math.sin(t*1.96+e.angle)*.36;
     if(manta || jelly) {
       const dive=manta ? 2.43*e.power : .22*e.power;

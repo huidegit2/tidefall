@@ -766,8 +766,8 @@ footer{z-index:2}
         </header>
         <div id="menuLayout">
         <nav id="hero" aria-label="主菜单">
-          <div class="menu-intro"><span class="menu-kicker">深潮防线 / 海上救援行动</span><h2>风暴正在逼近</h2><p>穿过六个战区，恢复平台供电和通信。<br>把被困的船员带回甲板。</p></div>
-          <div id="meta"><span>单人战役</span><span>PVE</span><span>约 30 分钟</span></div>
+          <div class="menu-intro"><span class="menu-kicker">深潮防线 / 海上救援行动</span><h2>风暴正在逼近</h2><p>沿海上栈桥推进六个战区，恢复平台供电和通信。<br>把被困的船员带回甲板。</p></div>
+          <div id="meta"><span>单人战役</span><span>PVE</span><span>约 25 分钟</span></div>
           <button id="startBtn" class="main-link selected"><span id="startLabel">开始行动</span><svg><use href="#next"/></svg></button>
           <div id="saved" hidden><span id="savedLabel"></span><button id="newBtn">重新开始</button></div>
           <button id="armoryBtn" class="sub-link"><svg><use href="#inventory"/></svg><span>武器库</span></button>
@@ -832,7 +832,7 @@ footer{z-index:2}
         <div>暂停 <kbd>Esc / P</kbd></div><div>操作指南 <kbd>H</kbd></div>
       </div>
       <p id="mouseHelp">移动鼠标即可转向。鼠标释放后，左键点击画面重新锁定。</p>
-      <p>命中橙色核心可造成额外伤害。蓝圈内可推进目标，红圈标记即将落下的冲击。短暂脱离伤害即可恢复生命。</p>
+      <p>命中橙色核心可造成额外伤害。沿青色路线穿过栈桥，蓝圈用于接通设备，红圈标记即将落下的冲击。短暂脱离伤害即可恢复生命。</p>
       <div class="signatures"><div><i></i><b>潮钳</b>沿橙色箭头扑击，向两侧闪避。</div><div><i></i><b>灯母</b>修复同伴或引落雷击，优先击落。</div><div><i></i><b>掠海鳐</b>俯冲时双翼齐射，保持横向移动。</div></div>
       <p class="touch-copy">左侧摇杆移动，右侧滑动转向，按住准星键攻击。轻触“切换”轮换武器。</p>
       <button data-close class="primary">返回</button>
@@ -6160,6 +6160,57 @@ function createPlatform(THREE, mergeGeometries, scene) {
   deck.receiveShadow = true;
   scene.add(deck);
   box(dark, [0, -1.03, -1], [36, 2, 46]);
+
+  // The landing deck now continues into a five-stage service route. Each
+  // platform is deliberately broad enough for a firefight, with a narrow
+  // welded transition between them. The original deck remains the reactor
+  // arena and is still used by the final chapter.
+  const routeDecks = [
+    [0, 49, 32, 28], [0, 78, 32, 28], [0, 107, 32, 28],
+    [0, 136, 32, 28], [0, 165, 32, 28],
+  ];
+  const routeCover = [];
+  const routeMaterial = wetDeck(THREE, noise, random);
+  for (const [x,z,w,d] of routeDecks) {
+    const route = new THREE.Mesh(new THREE.PlaneGeometry(w,d),routeMaterial);
+    route.rotation.x = -Math.PI/2;
+    route.position.set(x,0,z);
+    route.receiveShadow = true;
+    scene.add(route);
+    box(dark,[x,-1.03,z],[w,2,d]);
+    for (const side of sides) {
+      box(gunmetal,[x+side*(w/2-.06),-.16,z],[.16,.32,d]);
+      box(steel,[x+side*(w/2-.09),.52,z],[.12,1.12,d]);
+      box(orange,[x+side*(w/2-.12),1.08,z],[.07,.08,d]);
+    }
+  }
+  for (let i=0;i<routeDecks.length-1;i++) {
+    const z=(routeDecks[i][1]+routeDecks[i+1][1])/2;
+    const bridge = new THREE.Mesh(new THREE.PlaneGeometry(11,1.8),routeMaterial);
+    bridge.rotation.x=-Math.PI/2;
+    bridge.position.set(0,.01,z);
+    bridge.receiveShadow=true;
+    scene.add(bridge);
+    box(dark,[0,-1.03,z],[11,2,1.8]);
+    for(const side of sides) {
+      box(steel,[side*5.55,.52,z],[.12,1.12,1.8]);
+      box(orange,[side*5.55,1.08,z],[.07,.08,1.8]);
+    }
+  }
+  // Low cover marks the alternating sides of each combat platform. It is
+  // shared with navigation so enemies and the player read the same space.
+  for (let i=0;i<routeDecks.length;i++) {
+    const z=routeDecks[i][1];
+    const side=i%2 ? 1 : -1;
+    routeCover.push([side*9,z+2.8,4.8,2.2,2.3]);
+    routeCover.push([-side*9,z-4.8,4.8,2.2,2.3]);
+    box(graphite,[side*9,1.15,z+2.8],[4.8,2.3,2.2]);
+    box(graphite,[-side*9,1.15,z-4.8],[4.8,2.3,2.2]);
+    for(const x of [-12,-4,4,12]) {
+      box(steel,[x,.08,z-10],[.34,.24,.9]);
+      box(orange,[x,.98,z-10],[.09,.08,.65]);
+    }
+  }
   // The walking surface remains a single plane. Welded edge girders, drain
   // scuppers and their gussets sit below it or outside the playable rim.
   for (const s of sides) {
@@ -6761,6 +6812,12 @@ function createPlatform(THREE, mergeGeometries, scene) {
   scene.add(fill);
   return {
     deck, metal, cargo, markings:deckMarkings(THREE),
+    layout:{
+      decks:[[0,-1,36,46],...routeDecks],
+      cover:COVER.concat(routeCover),
+      gaps:[],
+      rear:routeDecks[routeDecks.length-1][1]+routeDecks[routeDecks.length-1][3]/2,
+    },
     setSkyline(zone) {
       for (const mesh of reactor) mesh.visible = zone===0 || zone===5;
       for (const mesh of cranes) mesh.visible = zone===0;
@@ -10971,7 +11028,7 @@ function stormWater(THREE, uniforms,coast) {
         float band = length(seaPoint.xy + ray.xy*ringDepth - vec2(0.,13.));
         float glow = exp(-.78*abs(band-13.7))*step(-42.,p.y)*step(ray.z,-.08);
         color += vec3(.86,.21,.024)*glow*(.42+fine.g)*reactorOn;
-        color = mix(color,mist,smoothstep(26.,118.,distanceToEye));
+        color = mix(color,mist,smoothstep(26.,170.,distanceToEye));
         gl_FragColor = vec4(color,1.);
         #include <colorspace_fragment>
       }`,
@@ -11307,7 +11364,9 @@ function createAtmosphere(THREE, scene, camera, skyImage) {
   sky.frustumCulled = false;
   scene.add(sky);
 
-  const ocean = scene.children.find(object => object.geometry?.type === 'PlaneGeometry' && object.geometry.parameters.width === 330);
+  // The sea mesh grows with the approach route, so identify it by its stable
+  // harbour metadata instead of a fixed geometry width.
+  const ocean = scene.children.find(object => object.geometry?.type === 'PlaneGeometry' && object.userData?.beacons);
   let harbour;
   if (ocean) {
     ocean.material.dispose();
@@ -11337,7 +11396,8 @@ function createAtmosphere(THREE, scene, camera, skyImage) {
         float speed = 13. + 7. * fract(position.x * 2.13);
         float age = tail * .020;
         vec3 p = position;
-        p.x = mod(p.x + wind * 2.23 * elapsed,48.) - 24. - wind*2.23*age;
+        p.x = cameraPosition.x + mod(p.x + wind * 2.23 * elapsed,48.) - 24. - wind*2.23*age;
+        p.z = cameraPosition.z + mod(p.z + 28.,56.) - 28.;
         p.y = mod(p.y - speed * elapsed,17.) + speed*age;
         vec4 view = modelViewMatrix*vec4(p,1.);
         float d = -view.z;
@@ -11361,7 +11421,8 @@ function createAtmosphere(THREE, scene, camera, skyImage) {
       void main() {
         vec3 p = position;
         float phase = 2.7 * p.x + p.z;
-        p.x = mod(p.x + elapsed * wind * .64,48.) - 24.;
+        p.x = cameraPosition.x + mod(p.x + elapsed * wind * .64,48.) - 24.;
+        p.z = cameraPosition.z + mod(p.z + 28.,56.) - 28.;
         p.y = mod(p.y + elapsed * (.18 + .85*fire) + .27*sin(phase+elapsed),15.);
         p.z += sin(phase+.74*elapsed);
         vec4 view = modelViewMatrix * vec4(p,1.);
@@ -11494,12 +11555,15 @@ function dockLighting(platform,atmosphere) {
         #include <project_vertex>`);
       shader.fragmentShader='varying vec3 steelPoint;\n'+skyGLSL+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec2 uvDock=(steelPoint.xz*vec2(1.,-1.)+vec2(18.,22.))/vec2(36.,46.);
+        // Keep the original deck light atlas away from repeated approach UVs.
+        float legacyDock=step(-18.,steelPoint.x)*step(steelPoint.x,18.)*
+          step(-24.,steelPoint.z)*step(steelPoint.z,22.);
         float attachment=1.-smoothstep(.02,.82,steelPoint.y);
         float lowWall=1.-smoothstep(1.4,4.7,steelPoint.y);
-        vec2 glow=texture2D(dockMap,clamp(uvDock,0.,1.)).gb;
+        vec2 glow=texture2D(dockMap,clamp(uvDock,0.,1.)).gb*legacyDock;
         vec3 spill=vec3(.12,.78,1.)*glow.r+vec3(1.,.39,.11)*glow.g;
         float distanceToEdge=max(abs(steelPoint.x)-18.,abs(steelPoint.z+1.)-23.);
-        float nearDeck=1.-smoothstep(1.,5.,distanceToEdge);
+        float nearDeck=(1.-smoothstep(1.,5.,distanceToEdge))*legacyDock;
         outgoingLight *= mix(.90,cloudBreak(steelPoint.xz-steelPoint.y*vec2(-.54,-.82)),.75);
         outgoingLight += nearDeck*lowWall*spill*(.016+diffuseColor.rgb*.32);
         outgoingLight *= 1.-.57*attachment*nearDeck;
@@ -11548,12 +11612,13 @@ function wetReflection(THREE,renderer,scene,camera,deck,atmosphere,light) {
     ` + shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       vec3 p = vec3(vMapUv.x*36.-18.,0.,22.-vMapUv.y*46.);
+      float legacyDock=step(-18.,p.x)*step(p.x,18.)*step(-24.,p.z)*step(p.z,22.);
       vec2 stencilUv=(p.xz-vec2(0.,3.))*vec2(1.,-1.)/4.13+.5;
-      float stencil=texture2D(insignia,stencilUv).r;
+      float stencil=texture2D(insignia,clamp(stencilUv,0.,1.)).r*legacyDock;
       float scuffs=smoothstep(.012,.094,diffuseColor.g);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.67,.54),stencil*(.38+.47*scuffs));
     `).replace('#include <opaque_fragment>',`
-      vec3 footprint=texture2D(dockMap,vMapUv).rgb;
+      vec3 footprint=texture2D(dockMap,clamp(vMapUv,0.,1.)).rgb*legacyDock;
       float sunlight=cloudBreak(p.xz);
       outgoingLight *= sunlight;
       if (poolAmount > .0) {
@@ -12629,7 +12694,7 @@ function createObjectives(THREE, mergeGeometries, scene, metal) {
   let lastProgress = 0;
   function set(kind) {
     active = kind;
-    zone.visible = Boolean(models[kind]);
+    zone.visible = kind === 'advance' || Boolean(models[kind]);
     for (const [name, model] of Object.entries(models)) model.visible = name === kind;
     lastProgress = 0;
     escort.rotation.y = 0;
@@ -12681,15 +12746,25 @@ return {createObjectives};
 // navigation
 const {createNavigation} = (() => {
 function createNavigation(THREE, COVER) {
-  const boxes = COVER.map(([x, z, width, depth, height]) => new THREE.Box3(
+  const boxFor = ([x, z, width, depth, height]) => new THREE.Box3(
     new THREE.Vector3(x - width / 2, 0, z - depth / 2),
     new THREE.Vector3(x + width / 2, height, z + depth / 2),
-  ));
+  );
+  let boxes = COVER.map(boxFor), solid = boxes, rear = 22, current;
   const clamp = THREE.MathUtils.clamp;
   const ray = new THREE.Ray();
   const hit = new THREE.Vector3();
   const direction = new THREE.Vector3();
   const graphs = new Map();
+
+  function set(layout) {
+    if (!layout || current === layout) return;
+    current = layout;
+    graphs.clear();
+    rear = Number.isFinite(layout.rear) ? layout.rear : 22;
+    solid = (layout.cover || COVER).map(boxFor);
+    boxes = solid.concat((layout.gaps || []).map(boxFor));
+  }
 
   function obstacle(origin, unitDirection, limit) {
     ray.set(origin, unitDirection);
@@ -12697,7 +12772,7 @@ function createNavigation(THREE, COVER) {
     if (unitDirection.y < 0 && origin.y >= 0) {
       nearest = Math.min(nearest, -origin.y / unitDirection.y);
     }
-    for (const box of boxes) {
+    for (const box of solid) {
       if (box.containsPoint(origin)) return 0;
       if (ray.intersectBox(box, hit)) nearest = Math.min(nearest, hit.distanceTo(origin));
     }
@@ -12714,7 +12789,7 @@ function createNavigation(THREE, COVER) {
   // forward edge of their own hull. Both the model and its core stay exposed.
   function flightHeight(p, cruise, radius, clearance=.7) {
     let height = cruise;
-    for (const {min,max} of boxes) {
+    for (const {min,max} of solid) {
       const dx = p.x - clamp(p.x,min.x,max.x);
       const dz = p.z - clamp(p.z,min.z,max.z);
       const gap = Math.max(0,Math.hypot(dx,dz) - radius - .35);
@@ -12728,8 +12803,8 @@ function createNavigation(THREE, COVER) {
   // A circular body slides along faces and around the rounded contact arcs.
   function resolve(p, radius) {
     p.x = clamp(p.x, -17.65 + radius, 17.65 - radius);
-    p.z = clamp(p.z, -23.55 + radius, 21.55 - radius);
-    for (const { min, max } of boxes) {
+    p.z = clamp(p.z, -23.55 + radius, rear - .45 - radius);
+    for (const { min, max } of solid) {
       const dx = p.x - clamp(p.x, min.x, max.x);
       const dz = p.z - clamp(p.z, min.z, max.z);
       const squared = dx * dx + dz * dz;
@@ -12770,7 +12845,7 @@ function createNavigation(THREE, COVER) {
     const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
     const z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z);
     const r = radius - 1e-6;
-    for (const { min, max } of boxes) {
+    for (const { min, max } of solid) {
       if (x1 <= min.x - r || x0 >= max.x + r || z1 <= min.z - r || z0 >= max.z + r) continue;
       const cross = (min.x + max.x - 2 * a.x) * dz - (min.z + max.z - 2 * a.z) * dx;
       const span = (max.x - min.x) * Math.abs(dz) + (max.z - min.z) * Math.abs(dx);
@@ -12854,13 +12929,13 @@ function createNavigation(THREE, COVER) {
       const span=i ? (lo+hi)*.5 : length;
       end.x=p.x+span*dx;
       end.z=p.z+span*dz;
-      if(Math.abs(end.x)>17.65-radius || Math.abs(end.z+1)>22.55-radius || !passable(p,end,radius)) hi=span;
+      if(Math.abs(end.x)>17.65-radius || end.z < -23.55+radius || end.z > rear-.45-radius || !passable(p,end,radius)) hi=span;
       else if(!i) return span;
       else lo=span;
     }
     return lo;
   }
-  return { move, next, obstacle, clear, flightHeight, runout };
+  return { set, move, next, obstacle, clear, flightHeight, runout, get rear() { return rear; } };
 }
 
 return {createNavigation};
@@ -13357,15 +13432,15 @@ function frame(now) {
 }
 
 // Each entry is a recoverable encounter. Coordinates are in deck metres.
-const assault = (title,count,roster,info) => ({title,kind:'clear',count,roster,info});
+const assault = (title,count,roster,info) => ({title,kind:'advance',count,roster,info});
 const capture = (kind,title,path,seconds,roster,info) => ({kind,title,path,seconds,roster,info});
-const convoy = (title,path,roster) => capture('escort',title,path,56,roster,'跟随能源车，在蓝圈内为它供能。');
+const convoy = (title,path,roster) => capture('escort',title,path,16,roster,'跟随能源车，在蓝圈内为它供能。');
 const bossStages = [1,.70,.35,0];
 const bossHealth = 56000;
 const campaign = [
   {name:'海上登陆区',minutes:4,goal:'夺回甲板',perk:'潮汐脉冲',tasks:[
     assault('清除先遣机群',20,'wcmjwwfc','瞄准橙色核心，侧移躲开潮钳扑击。'),
-    capture('hold','接通甲板电源',[[0,3]],56,'wcwfjw','在中央蓝圈内维持供电。'),
+    capture('hold','接通甲板电源',[[0,3]],5,'wcwfjw','在中央蓝圈内维持供电。'),
     assault('拦截低空突袭',24,'mwjfswmc','掠海鳐俯冲时，横移避开双翼弹。'),
     assault('突破外围封锁',23,'cwmfjwb','击破黄色重装机甲和护卫。')
   ]},
@@ -13373,36 +13448,36 @@ const campaign = [
     convoy('护送能源车出港',[[0,12],[-2,4],[-10,2],[-13,-1],[-13,-12]],'ccswfjw'),
     assault('清理西侧装卸区',26,'fcwmbsj','在下一批能源车到达前清理机群。'),
     convoy('穿过集装箱区',[[-13,-12],[-3,-15],[4,-11],[4,1],[11,2]],'scfmwb'),
-    capture('hold','转接备用电池',[[11,2],[0,3]],54,'wjscmf','依次接通两座充电台。'),
+    capture('hold','转接备用电池',[[11,2],[0,3]],5,'wjscmf','依次接通两座充电台。'),
     convoy('送达冷却泵站',[[0,3],[3,8],[8.8,4],[13.8,-3.5],[13,-10],[6,-16],[0,-19]],'bcwfsm')
   ]},
   {name:'冷却泵站',minutes:5,goal:'重启冷却',perk:'连锁电弧',tasks:[
-    capture('pump','启动一号冷却泵',[[-9,1]],55,'jwcsmwb','进入阀台蓝圈，恢复进水。'),
+    capture('pump','启动一号冷却泵',[[-9,1]],5,'jwcsmwb','进入阀台蓝圈，恢复进水。'),
     assault('阻断维修机群',27,'sjfcmjb','优先击落灯母，切断修复电弧。'),
-    capture('pump','平衡双侧压力',[[9,2],[9,-13]],53,'cwbsmj','依次调平东侧两台阀门。'),
-    capture('pump','疏通回流管线',[[-11,-14],[0,-7],[-7,4]],51,'jsmwbw','依次接通三处回流阀。'),
+    capture('pump','平衡双侧压力',[[9,2],[9,-13]],5,'cwbsmj','依次调平东侧两台阀门。'),
+    capture('pump','疏通回流管线',[[-11,-14],[0,-7],[-7,4]],5,'jsmwbw','依次接通三处回流阀。'),
     assault('守住冷却总闸',26,'bcsmjwb','躲开重装机甲的红色冲击区。')
   ]},
   {name:'雷达阵列',minutes:5,goal:'夺回制空权',perk:'追踪无人机',tasks:[
-    capture('radar','校准南侧天线',[[-3,13],[11,15]],55,'mfsjwc','依次对准两座南侧天线。'),
+    capture('radar','校准南侧天线',[[-3,13],[11,15]],5,'mfsjwc','依次对准两座南侧天线。'),
     assault('击退蜂群攻势',32,'fmsjfsm','红色小型机体会高速接近。'),
-    capture('radar','接通北侧阵列',[[12,-15],[-10,-14]],52,'wmfjsc','沿蓝色信标接通两座雷达。'),
+    capture('radar','接通北侧阵列',[[12,-15],[-10,-14]],5,'wmfjsc','沿蓝色信标接通两座雷达。'),
     assault('清除干扰机',30,'sjmbsfw','优先击落空中干扰机。'),
-    capture('radar','完成三角定位',[[-12,1],[10,3],[0,-10]],52,'bmjwcf','占领三处天线，锁定泰坦。')
+    capture('radar','完成三角定位',[[-12,1],[10,3],[0,-10]],5,'bmjwcf','占领三处天线，锁定泰坦。')
   ]},
   {name:'涡轮机库',minutes:5,goal:'突破重装防线',perk:'过载模式',tasks:[
     assault('击破第一道防线',27,'bcsjbw','重装机甲正在增援，利用掩体周旋。'),
-    capture('hold','关闭双侧涡轮',[[11,3],[-10,2]],53,'cwmbbsj','进入两侧控制圈，切断涡轮供电。'),
+    capture('hold','关闭双侧涡轮',[[11,3],[-10,2]],5,'cwmbbsj','进入两侧控制圈，切断涡轮供电。'),
     assault('拦截装甲纵队',26,'bcsbjm','保持移动，躲避重装机甲轰击。'),
     convoy('运送过载电池',[[-10,2],[-4,5],[3,1],[2,-12],[-8,-15],[0,-19]],'bbmfwc'),
     assault('肃清核心通道',27,'bjbwcm','摧毁最后一批重装守卫。')
   ]},
   {name:'主反应堆',minutes:6,goal:'让泰坦停机',perk:'潮汐超载',tasks:[
-    capture('hold','解除泰坦外盾',[[0,3]],55,'wcjfm','蓝圈内破解护盾，留意扇形弹幕。'),
+    capture('hold','解除泰坦外盾',[[0,3]],5,'wcjfm','蓝圈内破解护盾，留意扇形弹幕。'),
     {kind:'boss',title:'击碎外层装甲',roster:'wmcs',info:'攻击橙色核心，将耐久压至 70%。'},
-    capture('pump','切断装甲再生',[[-10,2],[10,1]],53,'sjcfm','接通两个冷却阀，跳过冲击波。'),
+    capture('pump','切断装甲再生',[[-10,2],[10,1]],5,'sjcfm','接通两个冷却阀，跳过冲击波。'),
     {kind:'boss',title:'破坏泰坦动力',roster:'fmws',info:'压至 35% 耐久，跳跃躲避冲击波。'},
-    capture('radar','标定暴走核心',[[11,15],[0,3],[-11,-12]],49,'sjcm','接通三座雷达，离开红色落点。'),
+    capture('radar','标定暴走核心',[[11,15],[0,3],[-11,-12]],5,'sjcm','接通三座雷达，离开红色落点。'),
     {kind:'boss',title:'让泰坦停机',roster:'mcfs',info:'躲开连续落雷，击破失控核心。'}
   ]}
 ];
@@ -13412,6 +13487,19 @@ let zone = 0, step = 0, task, encounter, boss;
 const distanceXZ = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
 const stageIndex = () => Math.floor(step/2);
 const modelNames = {w:'walker',f:'flyer',s:'seeker',b:'brute',c:'crab',j:'medusa',m:'manta'};
+// Chapters one through five occupy successive service platforms. The sixth
+// returns to the original reactor deck for the Titan encounter.
+const routeBase = [49,78,107,136,165];
+function routePath(path, chapter, stepIndex, kind) {
+  if (chapter >= 5) return path?.map(([x,z]) => [x,z]);
+  const base = routeBase[chapter];
+  if (path) return path.map(([x,z]) => [x,z+base]);
+  if (kind === 'advance') {
+    const start = base + 14 - Math.min(stepIndex*1.5,6);
+    return [[0,base+6],[0,base-11]];
+  }
+  return null;
+}
 function loadCheckpoint() {
   const cp = readData(saveKey);
   if (!cp || !Number.isInteger(cp.zone) || !Number.isInteger(cp.step) || !campaign[cp.zone]?.tasks[cp.step]) return null;
@@ -13425,6 +13513,24 @@ function saveCheckpoint() {
   store(saveKey,checkpoint);
 }
 
+function pathProgress() {
+  if (!task.path || task.path.length < 2) return 0;
+  const finish=task.path[task.path.length-1];
+  if (Math.hypot(player.pos.x-finish[0],player.pos.z-finish[1])<2.35) return 1;
+  let total = 0, best = 0, bestGap = Infinity;
+  for (let i=1; i<task.path.length; i++) total += Math.hypot(task.path[i][0]-task.path[i-1][0],task.path[i][1]-task.path[i-1][1]);
+  let walked = 0;
+  for (let i=1; i<task.path.length; i++) {
+    const [ax,az] = task.path[i-1], [bx,bz] = task.path[i];
+    const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz)||1;
+    const t=clamp(((player.pos.x-ax)*dx+(player.pos.z-az)*dz)/(len*len),0,1);
+    const px=ax+dx*t,pz=az+dz*t,gap=Math.hypot(player.pos.x-px,player.pos.z-pz);
+    if (gap < bestGap) { bestGap=gap; best=(walked+len*t)/Math.max(.001,total); }
+    walked+=len;
+  }
+  return clamp(best,0,1);
+}
+
 function updateMarker() {
   if (!task.path) return;
   const point = mission.point;
@@ -13434,7 +13540,9 @@ function updateMarker() {
     const [x,z] = task.path[segment], [tx,tz] = task.path[segment+1];
     point.set(lerp(x,tx,pos-segment),0,lerp(z,tz,pos-segment));
   } else {
-    const index = Math.min(task.path.length-1,Math.floor(mission.progress * task.path.length));
+    const index = task.kind === 'advance'
+      ? task.path.length-1
+      : Math.min(task.path.length-1,Math.floor(mission.progress * task.path.length));
     const [x,z] = task.path[index];
     point.set(x,0,z);
   }
@@ -13445,15 +13553,20 @@ function beginTask(resetPosition,fresh=false) {
   resetStory();
   clearBattle();
   const area = campaign[zone];
-  task = area.tasks[step];
+  const sourceTask = area.tasks[step];
+  task = {...sourceTask, path:routePath(sourceTask.path,zone,step,sourceTask.kind)};
   encounter = {time:0,work:0,spawned:0,defeated:0,nextSpawn:0,sequence:0,nextHazard:6,cleared:0};
   Object.assign(mission,{
     sectorName:area.name,sectorNum:`${fmt(zone+1)} / 06`,stepNum:`${step+1} / ${area.tasks.length}`,
     taskName:task.title,taskInfo:task.info,taskStatus:'',taskCount:'',progress:0,
-    point:task.path ? new Vec() : null,inside:false
+    point:task.path ? new Vec() : null,inside:false,
+    layout:arena.platform.layout,
+    route:task.path ? task.path.map(([x,z])=>[x,z]) : [],
+    travel:task.kind === 'advance' || task.kind === 'escort'
   });
   if (resetPosition) {
-    player.pos.set(0,1.72,14.5);
+    const startZ = zone < 5 ? routeBase[zone] + 14 : 14.5;
+    player.pos.set(0,1.72,startZ);
     player.yaw = 0;
     player.pitch = zone === 5 ? .11 : -.007;
     player.vy = 0;
@@ -13465,6 +13578,7 @@ function beginTask(resetPosition,fresh=false) {
   player.immune = 2;
   player.shotTimer = player.droneTimer = 0;
   arena.sectors.set(zone);
+  arena.nav.set(arena.platform.layout);
   arena.atmosphere.set(zone);
   arena.objectives.set(task.path ? task.kind : 'off');
   updateMarker();
@@ -13477,10 +13591,11 @@ function beginTask(resetPosition,fresh=false) {
     setBossBarrier(!!task.path);
   }
   if (zone === 0 && step === 0) {
-    spawnEnemy('walker',0,1.6);
-    spawnEnemy('crab',-3.6,3.5);
-    spawnEnemy('manta',4.45,-.4);
-    spawnEnemy('medusa',-4.65,-4.7).attack=5.8;
+    const base=routeBase[0];
+    spawnEnemy('walker',0,base+1.6);
+    spawnEnemy('crab',-3.6,base+3.5);
+    spawnEnemy('manta',4.45,base-.4);
+    spawnEnemy('medusa',-4.65,base-4.7).attack=5.8;
     encounter.spawned = enemies.length;
   } else if (!boss) {
     releaseEnemy();
@@ -13495,7 +13610,8 @@ function beginTask(resetPosition,fresh=false) {
 function releaseEnemy() {
   const index = encounter.spawned++;
   const kind = modelNames[task.roster[index % task.roster.length]];
-  const gates = [[0,-21],[-4,-19],[4,-19],[-13,-18],[13,-18],[-15,-10],[15,-10],[-15,7],[15,7],[-11,18],[11,18],[0,19]];
+  const base=zone<5 ? routeBase[zone] : 0;
+  const gates = [[0,-21],[-4,-19],[4,-19],[-13,-18],[13,-18],[-15,-10],[15,-10],[-15,7],[15,7],[-11,18],[11,18],[0,19]].map(([x,z])=>[x,z+base]);
   const maxGate = zone === 0 && step === 0 ? 5 : 12;
   let best, highest = -Infinity;
   for (let i=0;i<maxGate;i++) {
@@ -13513,7 +13629,7 @@ function deployWave() {
   if (encounter.time < encounter.nextSpawn) return;
   const amount = enemies.length - Number(!!boss);
   const max = boss ? 3 : Math.min(8,5+zone);
-  const clear = task.kind === 'clear';
+  const clear = task.kind === 'clear' || task.kind === 'advance';
   if (amount>=max || (clear && encounter.spawned>=task.count)) return;
   const burst = Math.min(max-amount, encounter.sequence%3===1 ? 2 : 1, clear ? task.count-encounter.spawned : 2);
   for (let i=0; i<burst; i++) releaseEnemy();
@@ -13532,6 +13648,12 @@ function updateMission(dt) {
   if (task.kind === 'clear') {
     mission.progress = encounter.defeated/task.count;
     mission.taskStatus = encounter.spawned === task.count ? '清除剩余敌人' : '已击破';
+    mission.taskCount = `${encounter.defeated} / ${task.count}`;
+  } else if (task.kind === 'advance') {
+    const travel = pathProgress();
+    mission.progress = Math.min(travel, encounter.defeated / task.count);
+    updateMarker();
+    mission.taskStatus = encounter.defeated >= task.count ? '继续推进至下一段' : '前进并击破拦截';
     mission.taskCount = `${encounter.defeated} / ${task.count}`;
   } else if (task.kind === 'boss') {
     const from = bossStages[stageIndex()], to = bossStages[stageIndex()+1];
@@ -13986,6 +14108,7 @@ function createArena() {
   camera.rotation.order = 'YXZ';
   const nav = createNavigation(THREE,COVER);
   const platform = createPlatform(THREE,mergeGeometries,scene);
+  nav.set(platform.layout);
   const atmosphere = createAtmosphere(THREE,scene,camera,sky);
   const sectors = createSectors(THREE,mergeGeometries,scene,platform.metal,atmosphere.sky.material.uniforms.field);
   const weapon = createGauntlet(THREE,mergeGeometries);
@@ -14639,7 +14762,7 @@ function walkEnemy(e,dt,dist,t) {
   if (air) {
     const margin=manta ? 2.2 : 1.2;
     pos.x=clamp(pos.x+vx*speed,-18+margin,18-margin);
-    pos.z=clamp(pos.z+vz*speed,-24+margin,22-margin);
+    pos.z=clamp(pos.z+vz*speed,-24+margin,nav.rear-margin);
     const cruise=type.altitude+Math.sin(t*1.96+e.angle)*.36;
     if(manta || jelly) {
       const dive=manta ? 2.43*e.power : .22*e.power;
@@ -14836,6 +14959,9 @@ function createHUD(THREE, COVER) {
     map.clip();
 
     // Map unit positions into local camera space. The player always faces up.
+    // A chapter can expose a longer chain of decks through mission.layout.
+    // Keep the original deck as a fallback so older checkpoints and the boss
+    // arena retain the same radar treatment.
     const zoom = 2.45;
     map.save();
     const sweepAngle=(player.elapsed*.72%1)*tau;
@@ -14848,11 +14974,52 @@ function createHUD(THREE, COVER) {
     map.rotate(player.yaw);
     map.scale(zoom,zoom);
     map.translate(-player.pos.x,-player.pos.z);
-    map.lineWidth = .5;
-    map.strokeStyle = '#81cddf99';
-    map.strokeRect(-18,-24,36,46);
+
+    const decks = Array.isArray(mission.layout?.decks) && mission.layout.decks.length
+      ? mission.layout.decks : [[0,-1,36,46]];
+    const cover = Array.isArray(mission.layout?.cover) && mission.layout.cover.length
+      ? mission.layout.cover : COVER;
+    for (let i=0; i<decks.length; i++) {
+      const [x,z,w,d] = decks[i];
+      if (![x,z,w,d].every(Number.isFinite)) continue;
+      map.fillStyle = i === 0 ? '#c6ebf05c' : (i % 2 ? '#79cbd53d' : '#9fe6e53d');
+      map.fillRect(x - w/2, z - d/2, w, d);
+      map.lineWidth = i === 0 ? .55 : .8;
+      map.strokeStyle = i === 0 ? '#81cddf99' : '#91e8e58a';
+      map.strokeRect(x - w/2, z - d/2, w, d);
+    }
     map.fillStyle = '#c6ebf05c';
-    for (const [x,z,w,d] of COVER) map.fillRect(x - w/2, z - d/2, w, d);
+    for (const [x,z,w,d] of cover) {
+      if (![x,z,w,d].every(Number.isFinite)) continue;
+      map.fillRect(x - w/2, z - d/2, w, d);
+    }
+
+    // Show the planned advance as a quiet dashed line. It stays underneath
+    // enemies and the player marker, while the clipped line still points to
+    // a destination when the next platform is beyond radar range.
+    const route = Array.isArray(mission.route) ? mission.route : [];
+    if (route.length > 1) {
+      map.save();
+      map.beginPath();
+      for (let i=0; i<route.length; i++) {
+        const [x,z] = route[i] || [];
+        if (![x,z].every(Number.isFinite)) continue;
+        if (i === 0) map.moveTo(x,z); else map.lineTo(x,z);
+      }
+      map.setLineDash(mission.travel ? [1.8,1.1] : [1.1,1.5]);
+      map.lineWidth = mission.travel ? 1.05 : .7;
+      map.strokeStyle = mission.travel ? '#82fff1bd' : '#9bdadf6b';
+      map.stroke();
+      map.setLineDash([]);
+      const end = route[route.length-1];
+      if (end && end.length >= 2 && Number.isFinite(end[0]) && Number.isFinite(end[1])) {
+        map.beginPath();
+        map.arc(end[0],end[1],mission.travel ? .9 : .65,0,tau);
+        map.fillStyle = mission.travel ? '#82fff1d9' : '#9bdadf99';
+        map.fill();
+      }
+      map.restore();
+    }
     map.restore();
 
     const halfView = Math.atan(Math.tan(camera.fov * Math.PI/360) * camera.aspect);

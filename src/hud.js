@@ -101,6 +101,9 @@ function createHUD(THREE, COVER) {
     map.clip();
 
     // Map unit positions into local camera space. The player always faces up.
+    // A chapter can expose a longer chain of decks through mission.layout.
+    // Keep the original deck as a fallback so older checkpoints and the boss
+    // arena retain the same radar treatment.
     const zoom = 2.45;
     map.save();
     const sweepAngle=(player.elapsed*.72%1)*tau;
@@ -113,11 +116,52 @@ function createHUD(THREE, COVER) {
     map.rotate(player.yaw);
     map.scale(zoom,zoom);
     map.translate(-player.pos.x,-player.pos.z);
-    map.lineWidth = .5;
-    map.strokeStyle = '#81cddf99';
-    map.strokeRect(-18,-24,36,46);
+
+    const decks = Array.isArray(mission.layout?.decks) && mission.layout.decks.length
+      ? mission.layout.decks : [[0,-1,36,46]];
+    const cover = Array.isArray(mission.layout?.cover) && mission.layout.cover.length
+      ? mission.layout.cover : COVER;
+    for (let i=0; i<decks.length; i++) {
+      const [x,z,w,d] = decks[i];
+      if (![x,z,w,d].every(Number.isFinite)) continue;
+      map.fillStyle = i === 0 ? '#c6ebf05c' : (i % 2 ? '#79cbd53d' : '#9fe6e53d');
+      map.fillRect(x - w/2, z - d/2, w, d);
+      map.lineWidth = i === 0 ? .55 : .8;
+      map.strokeStyle = i === 0 ? '#81cddf99' : '#91e8e58a';
+      map.strokeRect(x - w/2, z - d/2, w, d);
+    }
     map.fillStyle = '#c6ebf05c';
-    for (const [x,z,w,d] of COVER) map.fillRect(x - w/2, z - d/2, w, d);
+    for (const [x,z,w,d] of cover) {
+      if (![x,z,w,d].every(Number.isFinite)) continue;
+      map.fillRect(x - w/2, z - d/2, w, d);
+    }
+
+    // Show the planned advance as a quiet dashed line. It stays underneath
+    // enemies and the player marker, while the clipped line still points to
+    // a destination when the next platform is beyond radar range.
+    const route = Array.isArray(mission.route) ? mission.route : [];
+    if (route.length > 1) {
+      map.save();
+      map.beginPath();
+      for (let i=0; i<route.length; i++) {
+        const [x,z] = route[i] || [];
+        if (![x,z].every(Number.isFinite)) continue;
+        if (i === 0) map.moveTo(x,z); else map.lineTo(x,z);
+      }
+      map.setLineDash(mission.travel ? [1.8,1.1] : [1.1,1.5]);
+      map.lineWidth = mission.travel ? 1.05 : .7;
+      map.strokeStyle = mission.travel ? '#82fff1bd' : '#9bdadf6b';
+      map.stroke();
+      map.setLineDash([]);
+      const end = route[route.length-1];
+      if (end && end.length >= 2 && Number.isFinite(end[0]) && Number.isFinite(end[1])) {
+        map.beginPath();
+        map.arc(end[0],end[1],mission.travel ? .9 : .65,0,tau);
+        map.fillStyle = mission.travel ? '#82fff1d9' : '#9bdadf99';
+        map.fill();
+      }
+      map.restore();
+    }
     map.restore();
 
     const halfView = Math.atan(Math.tan(camera.fov * Math.PI/360) * camera.aspect);

@@ -56,6 +56,7 @@ function createArena() {
   camera.rotation.order = 'YXZ';
   const nav = createNavigation(THREE,COVER);
   const platform = createPlatform(THREE,mergeGeometries,scene);
+  nav.set(platform.layout);
   const atmosphere = createAtmosphere(THREE,scene,camera,sky);
   const sectors = createSectors(THREE,mergeGeometries,scene,platform.metal,atmosphere.sky.material.uniforms.field);
   const weapon = createGauntlet(THREE,mergeGeometries);

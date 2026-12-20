@@ -1,13 +1,23 @@
 export function createNavigation(THREE, COVER) {
-  const boxes = COVER.map(([x, z, width, depth, height]) => new THREE.Box3(
+  const boxFor = ([x, z, width, depth, height]) => new THREE.Box3(
     new THREE.Vector3(x - width / 2, 0, z - depth / 2),
     new THREE.Vector3(x + width / 2, height, z + depth / 2),
-  ));
+  );
+  let boxes = COVER.map(boxFor), solid = boxes, rear = 22, current;
   const clamp = THREE.MathUtils.clamp;
   const ray = new THREE.Ray();
   const hit = new THREE.Vector3();
   const direction = new THREE.Vector3();
   const graphs = new Map();
+
+  function set(layout) {
+    if (!layout || current === layout) return;
+    current = layout;
+    graphs.clear();
+    rear = Number.isFinite(layout.rear) ? layout.rear : 22;
+    solid = (layout.cover || COVER).map(boxFor);
+    boxes = solid.concat((layout.gaps || []).map(boxFor));
+  }
 
   function obstacle(origin, unitDirection, limit) {
     ray.set(origin, unitDirection);
@@ -15,7 +25,7 @@ export function createNavigation(THREE, COVER) {
     if (unitDirection.y < 0 && origin.y >= 0) {
       nearest = Math.min(nearest, -origin.y / unitDirection.y);
     }
-    for (const box of boxes) {
+    for (const box of solid) {
       if (box.containsPoint(origin)) return 0;
       if (ray.intersectBox(box, hit)) nearest = Math.min(nearest, hit.distanceTo(origin));
     }
@@ -32,7 +42,7 @@ export function createNavigation(THREE, COVER) {
   // forward edge of their own hull. Both the model and its core stay exposed.
   function flightHeight(p, cruise, radius, clearance=.7) {
     let height = cruise;
-    for (const {min,max} of boxes) {
+    for (const {min,max} of solid) {
       const dx = p.x - clamp(p.x,min.x,max.x);
       const dz = p.z - clamp(p.z,min.z,max.z);
       const gap = Math.max(0,Math.hypot(dx,dz) - radius - .35);
@@ -46,8 +56,8 @@ export function createNavigation(THREE, COVER) {
   // A circular body slides along faces and around the rounded contact arcs.
   function resolve(p, radius) {
     p.x = clamp(p.x, -17.65 + radius, 17.65 - radius);
-    p.z = clamp(p.z, -23.55 + radius, 21.55 - radius);
-    for (const { min, max } of boxes) {
+    p.z = clamp(p.z, -23.55 + radius, rear - .45 - radius);
+    for (const { min, max } of solid) {
       const dx = p.x - clamp(p.x, min.x, max.x);
       const dz = p.z - clamp(p.z, min.z, max.z);
       const squared = dx * dx + dz * dz;
@@ -88,7 +98,7 @@ export function createNavigation(THREE, COVER) {
     const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
     const z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z);
     const r = radius - 1e-6;
-    for (const { min, max } of boxes) {
+    for (const { min, max } of solid) {
       if (x1 <= min.x - r || x0 >= max.x + r || z1 <= min.z - r || z0 >= max.z + r) continue;
       const cross = (min.x + max.x - 2 * a.x) * dz - (min.z + max.z - 2 * a.z) * dx;
       const span = (max.x - min.x) * Math.abs(dz) + (max.z - min.z) * Math.abs(dx);
@@ -172,11 +182,11 @@ export function createNavigation(THREE, COVER) {
       const span=i ? (lo+hi)*.5 : length;
       end.x=p.x+span*dx;
       end.z=p.z+span*dz;
-      if(Math.abs(end.x)>17.65-radius || Math.abs(end.z+1)>22.55-radius || !passable(p,end,radius)) hi=span;
+      if(Math.abs(end.x)>17.65-radius || end.z < -23.55+radius || end.z > rear-.45-radius || !passable(p,end,radius)) hi=span;
       else if(!i) return span;
       else lo=span;
     }
     return lo;
   }
-  return { move, next, obstacle, clear, flightHeight, runout };
+  return { set, move, next, obstacle, clear, flightHeight, runout, get rear() { return rear; } };
 }

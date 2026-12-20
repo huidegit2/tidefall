@@ -672,6 +672,57 @@ export function createPlatform(THREE, mergeGeometries, scene) {
   deck.receiveShadow = true;
   scene.add(deck);
   box(dark, [0, -1.03, -1], [36, 2, 46]);
+
+  // The landing deck now continues into a five-stage service route. Each
+  // platform is deliberately broad enough for a firefight, with a narrow
+  // welded transition between them. The original deck remains the reactor
+  // arena and is still used by the final chapter.
+  const routeDecks = [
+    [0, 49, 32, 28], [0, 78, 32, 28], [0, 107, 32, 28],
+    [0, 136, 32, 28], [0, 165, 32, 28],
+  ];
+  const routeCover = [];
+  const routeMaterial = wetDeck(THREE, noise, random);
+  for (const [x,z,w,d] of routeDecks) {
+    const route = new THREE.Mesh(new THREE.PlaneGeometry(w,d),routeMaterial);
+    route.rotation.x = -Math.PI/2;
+    route.position.set(x,0,z);
+    route.receiveShadow = true;
+    scene.add(route);
+    box(dark,[x,-1.03,z],[w,2,d]);
+    for (const side of sides) {
+      box(gunmetal,[x+side*(w/2-.06),-.16,z],[.16,.32,d]);
+      box(steel,[x+side*(w/2-.09),.52,z],[.12,1.12,d]);
+      box(orange,[x+side*(w/2-.12),1.08,z],[.07,.08,d]);
+    }
+  }
+  for (let i=0;i<routeDecks.length-1;i++) {
+    const z=(routeDecks[i][1]+routeDecks[i+1][1])/2;
+    const bridge = new THREE.Mesh(new THREE.PlaneGeometry(11,1.8),routeMaterial);
+    bridge.rotation.x=-Math.PI/2;
+    bridge.position.set(0,.01,z);
+    bridge.receiveShadow=true;
+    scene.add(bridge);
+    box(dark,[0,-1.03,z],[11,2,1.8]);
+    for(const side of sides) {
+      box(steel,[side*5.55,.52,z],[.12,1.12,1.8]);
+      box(orange,[side*5.55,1.08,z],[.07,.08,1.8]);
+    }
+  }
+  // Low cover marks the alternating sides of each combat platform. It is
+  // shared with navigation so enemies and the player read the same space.
+  for (let i=0;i<routeDecks.length;i++) {
+    const z=routeDecks[i][1];
+    const side=i%2 ? 1 : -1;
+    routeCover.push([side*9,z+2.8,4.8,2.2,2.3]);
+    routeCover.push([-side*9,z-4.8,4.8,2.2,2.3]);
+    box(graphite,[side*9,1.15,z+2.8],[4.8,2.3,2.2]);
+    box(graphite,[-side*9,1.15,z-4.8],[4.8,2.3,2.2]);
+    for(const x of [-12,-4,4,12]) {
+      box(steel,[x,.08,z-10],[.34,.24,.9]);
+      box(orange,[x,.98,z-10],[.09,.08,.65]);
+    }
+  }
   // The walking surface remains a single plane. Welded edge girders, drain
   // scuppers and their gussets sit below it or outside the playable rim.
   for (const s of sides) {
@@ -1273,6 +1324,12 @@ export function createPlatform(THREE, mergeGeometries, scene) {
   scene.add(fill);
   return {
     deck, metal, cargo, markings:deckMarkings(THREE),
+    layout:{
+      decks:[[0,-1,36,46],...routeDecks],
+      cover:COVER.concat(routeCover),
+      gaps:[],
+      rear:routeDecks[routeDecks.length-1][1]+routeDecks[routeDecks.length-1][3]/2,
+    },
     setSkyline(zone) {
       for (const mesh of reactor) mesh.visible = zone===0 || zone===5;
       for (const mesh of cranes) mesh.visible = zone===0;
