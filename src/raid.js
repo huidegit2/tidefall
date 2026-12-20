@@ -65,7 +65,6 @@ function routePath(path, chapter, stepIndex, kind) {
     return points;
   }
   if (kind === 'advance') {
-    const start = base + 14 - Math.min(stepIndex*1.5,6);
     return [[0,base+6],[0,base-7]];
   }
   return null;
@@ -135,7 +134,7 @@ function beginTask(resetPosition,fresh=false) {
     travel:task.kind === 'advance' || task.kind === 'escort'
   });
   if (resetPosition) {
-    const startZ = zone < 5 ? routeBase[zone] + 14 : 14.5;
+    const startZ = zone < 5 ? routeBase[zone] + 12.5 : 14.5;
     player.pos.set(0,1.72,startZ);
     player.yaw = 0;
     player.pitch = zone === 5 ? .11 : -.007;
@@ -147,7 +146,7 @@ function beginTask(resetPosition,fresh=false) {
   prepareGear(fresh);
   player.immune = 2;
   player.shotTimer = player.droneTimer = 0;
-  arena.sectors.set(zone);
+  arena.sectors.set(zone,zone<5 ? routeBase[zone] : 0);
   arena.nav.set(arena.platform.layout);
   arena.atmosphere.set(zone);
   arena.objectives.set(task.path ? task.kind : 'off');

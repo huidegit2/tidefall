@@ -1056,7 +1056,7 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
   ];
   const builders = [null,terminal,cooling,radar,hangar,reactor];
   let active;
-  function set(index) {
+  function set(index, offset=0) {
     if (!Number.isInteger(index) || index<0 || index>=builders.length) return;
     let next=cache.get(index);
     if (!next) {
@@ -1070,6 +1070,9 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
       stage.add(next.group);
       active=next;
     }
+    // Keep the detailed chapter equipment beside the current combat deck.
+    next.group.position.z=offset;
+    next.group.scale.z=offset ? .48 : 1;
     const c=climates[index];
     scene.environmentIntensity=c.env;
     if (hemi) {

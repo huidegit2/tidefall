@@ -681,7 +681,7 @@ export function createPlatform(THREE, mergeGeometries, scene) {
     [0, 49, 32, 28], [0, 78, 32, 28], [0, 107, 32, 28],
     [0, 136, 32, 28], [0, 165, 32, 28],
   ];
-  const routeCover = [];
+  const routeCover = [], bridges = [];
   const routeMaterial = wetDeck(THREE, noise, random);
   for (const [x,z,w,d] of routeDecks) {
     const route = new THREE.Mesh(new THREE.PlaneGeometry(w,d),routeMaterial);
@@ -700,6 +700,7 @@ export function createPlatform(THREE, mergeGeometries, scene) {
     const z=i<0 ? (22+routeDecks[0][1]-routeDecks[0][3]/2)/2 : (routeDecks[i][1]+routeDecks[i+1][1])/2;
     const width=i<0 ? 14 : 11;
     const length=i<0 ? 13 : 1.8;
+    bridges.push([0,z,width,length]);
     const bridge = new THREE.Mesh(new THREE.PlaneGeometry(width,length),routeMaterial);
     bridge.rotation.x=-Math.PI/2;
     bridge.position.set(0,.01,z);
@@ -751,11 +752,17 @@ export function createPlatform(THREE, mergeGeometries, scene) {
     box(orange, [side * 17.78, .98, -1], [.09, .08, 45.8]);
     box(steel, [side * 17.78, .58, -1], [.06, .056, 45.8]);
     const zEnd = -1 + 22.8 * side;
-    box(steel, [0, .08, zEnd], [35.56, .24, .36]);
-    box(orange, [0, .98, zEnd], [35.56, .08, .09]);
-    box(steel, [0, .58, zEnd], [35.56, .056, .06]);
+    // Leave a real opening where the service bridge meets the reactor deck.
+    for (const railSide of side > 0 ? sides : [0]) {
+      const width = railSide ? 11.23 : 35.56;
+      const x = railSide * 12.165;
+      box(steel, [x, .08, zEnd], [width, .24, .36]);
+      box(orange, [x, .98, zEnd], [width, .08, .09]);
+      box(steel, [x, .58, zEnd], [width, .056, .06]);
+    }
     for (let i = -6; i <= 6; i++) {
       for (const [x, z] of [[side * 17.78, i * 3.8 - 1], [i * 2.96, zEnd]]) {
+        if (side > 0 && z === zEnd && Math.abs(x) < 6.55) continue;
         box(graphite, [x, .47, z], [.15, 1.09, .15]);
         box(i % 3 ? ivory : dark, [x, 1.04, z], [.16, .085, .16]);
         if (i%3===0 && Math.abs(i)<6) {
@@ -1309,11 +1316,11 @@ export function createPlatform(THREE, mergeGeometries, scene) {
 
   // Sample the storm swell most densely beside the rail. Beyond the rigs
   // only the wave silhouette survives the haze, so stretch the outer rows.
-  const waterGrid = new THREE.PlaneGeometry(330,330,104,104).rotateX(-quarter);
+  const waterGrid = new THREE.PlaneGeometry(480,640,104,128).rotateX(-quarter);
   const vertices = waterGrid.attributes.position;
-  const stretch = v => v * (.42 + .58 * (v/165)**4);
+  const stretch = (v,range) => v * (.42 + .58 * (v/range)**4);
   for (let i=0; i<vertices.count; i++) {
-    vertices.setXYZ(i,stretch(vertices.getX(i)),0,stretch(vertices.getZ(i)));
+    vertices.setXYZ(i,stretch(vertices.getX(i),240),0,stretch(vertices.getZ(i),320)+80);
   }
   const sea = new THREE.Mesh(waterGrid, new THREE.MeshBasicMaterial({color:'#193541'}));
   sea.position.y = -1.78;
@@ -1329,7 +1336,7 @@ export function createPlatform(THREE, mergeGeometries, scene) {
   return {
     deck, metal, cargo, markings:deckMarkings(THREE),
     layout:{
-      decks:[[0,-1,36,46],...routeDecks],
+      decks:[[0,-1,36,46],...routeDecks,...bridges],
       cover:COVER.concat(routeCover),
       gaps:[],
       rear:routeDecks[routeDecks.length-1][1]+routeDecks[routeDecks.length-1][3]/2,

@@ -239,10 +239,11 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
   renderer.shadowMap.autoUpdate=false;
   const coreLight = new THREE.PointLight(0xff621b,0,8,2);
   const pulseLight = new THREE.PointLight(0x6deaff,0,5,2);
-  scene.add(coreLight,pulseLight);
+  scene.add(coreLight,pulseLight,key.target);
   const shieldTint=new THREE.Color(0x4dceff);
   const emitterTint=new THREE.Color();
   let nextShadow=0, shadowInterval=0, lastZone=-1, lastSlot=-1;
+  let keyZ=-38, lightAnchor=Infinity;
   function resize(quality,limited) {
     const size=quality==='high' ? 2048 : quality==='low' ? 768 : limited ? 1024 : 1536;
     if (shadow.mapSize.x!==size) {
@@ -258,11 +259,20 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
   function update(time,zone,player,enemies) {
     const force = lastZone!==zone || time===0;
     if (lastZone!==zone) {
+      keyZ=key.position.z;
       platform.setSkyline(zone);
       platform.markings.set(zone);
       light.controls.indoors.value=zone===4 ? 1 : 0;
     }
     lastZone=zone;
+    const anchor = zone < 5 ? Math.round(player.pos.z/4)*4 : 0;
+    const moved = anchor!==lightAnchor || key.position.z!==keyZ+anchor;
+    if (moved) {
+      lightAnchor=anchor;
+      key.target.position.z=anchor;
+      key.target.updateMatrixWorld();
+      key.position.z=keyZ+anchor;
+    }
     let hero = null, best=Infinity;
     for(const e of enemies) {
       const d=e.core.distanceToSquared(player.pos)/(e.kind==='boss' ? 32 : e.kind==='brute' ? 3 : 1);
@@ -291,7 +301,7 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
     pulseLight.position.set(.29,-.22,-1.28).applyQuaternion(camera.quaternion).add(camera.position);
     pulseLight.intensity=player.recoil**2*8.5 + 3.2*sweep + shield;
     pulseLight.color.copy(emitterTint).lerp(shieldTint,shield/Math.max(.001,pulseLight.intensity));
-    if (force || time>=nextShadow || nextShadow-time>shadowInterval) {
+    if (force || moved || time>=nextShadow || nextShadow-time>shadowInterval) {
       renderer.shadowMap.needsUpdate=true;
       nextShadow=time+shadowInterval;
     }

@@ -4,6 +4,7 @@ export function createNavigation(THREE, COVER) {
     new THREE.Vector3(x + width / 2, height, z + depth / 2),
   );
   let boxes = COVER.map(boxFor), solid = boxes, rear = 22, current;
+  let boundary = [], floor = [];
   const clamp = THREE.MathUtils.clamp;
   const ray = new THREE.Ray();
   const hit = new THREE.Vector3();
@@ -16,7 +17,36 @@ export function createNavigation(THREE, COVER) {
     graphs.clear();
     rear = Number.isFinite(layout.rear) ? layout.rear : 22;
     solid = (layout.cover || COVER).map(boxFor);
-    boxes = solid.concat((layout.gaps || []).map(boxFor));
+    floor = layout.decks || [];
+    // Partition the empty water around the deck union into rectangles. These
+    // block bodies and navigation, while bullets and flying enemies stay free.
+    boundary = (layout.gaps || []).map(boxFor);
+    if (floor.length) {
+      const xs = [...new Set([-18,18,...floor.flatMap(([x,z,w]) => [x-w/2,x+w/2])])].sort((a,b)=>a-b);
+      const zs = [...new Set([-24,rear,...floor.flatMap(([x,z,w,d]) => [z-d/2,z+d/2])])].sort((a,b)=>a-b);
+      let previous = new Map();
+      for (let j=1;j<zs.length;j++) {
+        const z=(zs[j-1]+zs[j])/2;
+        const row = new Map();
+        for (let i=1;i<xs.length;i++) {
+          const x=(xs[i-1]+xs[i])/2;
+          if (floor.some(([cx,cz,w,d]) => Math.abs(x-cx)<w/2 && Math.abs(z-cz)<d/2)) continue;
+          const left=xs[i-1];
+          while (i<xs.length-1 && !floor.some(([cx,cz,w,d]) =>
+            Math.abs((xs[i]+xs[i+1])/2-cx)<w/2 && Math.abs(z-cz)<d/2)) i++;
+          const right=xs[i], key=left+','+right;
+          let box=previous.get(key);
+          if (box) box.max.z=zs[j];
+          else {
+            box=boxFor([(left+right)/2,z,right-left,zs[j]-zs[j-1],0]);
+            boundary.push(box);
+          }
+          row.set(key,box);
+        }
+        previous=row;
+      }
+    }
+    boxes = solid.concat(boundary);
   }
 
   function obstacle(origin, unitDirection, limit) {
@@ -57,7 +87,7 @@ export function createNavigation(THREE, COVER) {
   function resolve(p, radius) {
     p.x = clamp(p.x, -17.65 + radius, 17.65 - radius);
     p.z = clamp(p.z, -23.55 + radius, rear - .45 - radius);
-    for (const { min, max } of solid) {
+    for (const { min, max } of boxes) {
       const dx = p.x - clamp(p.x, min.x, max.x);
       const dz = p.z - clamp(p.z, min.z, max.z);
       const squared = dx * dx + dz * dz;
@@ -98,7 +128,7 @@ export function createNavigation(THREE, COVER) {
     const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x);
     const z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z);
     const r = radius - 1e-6;
-    for (const { min, max } of solid) {
+    for (const { min, max } of boxes) {
       if (x1 <= min.x - r || x0 >= max.x + r || z1 <= min.z - r || z0 >= max.z + r) continue;
       const cross = (min.x + max.x - 2 * a.x) * dz - (min.z + max.z - 2 * a.z) * dx;
       const span = (max.x - min.x) * Math.abs(dz) + (max.z - min.z) * Math.abs(dx);
