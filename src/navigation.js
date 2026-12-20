@@ -115,18 +115,6 @@ export function createNavigation(THREE, COVER) {
       p.z += dz / steps;
       resolve(p, radius);
     }
-    if (floor.length && !floor.some(([x,z,w,d]) =>
-      Math.abs(p.x-x)<=w/2-radius && Math.abs(p.z-z)<=d/2-radius)) {
-      const currentDeck=floor.find(([x,z,w,d])=>
-        Math.abs(p.x-x)<w/2+radius && Math.abs(p.z-z)<d/2+radius);
-      if (currentDeck) {
-        const [x,z,w,d]=currentDeck;
-        const dxEdge=w/2-radius-Math.abs(p.x-x);
-        const dzEdge=d/2-radius-Math.abs(p.z-z);
-        if (dxEdge<=dzEdge) p.x=x+Math.sign(p.x-x||1)*(w/2-radius);
-        else p.z=z+Math.sign(p.z-z||1)*(d/2-radius);
-      }
-    }
     return p;
   }
 
@@ -134,6 +122,9 @@ export function createNavigation(THREE, COVER) {
   // guaranteed by resolve(). A blocking path either crosses the box itself
   // or passes within one body radius of one of its corners.
   function passable(a, b, radius) {
+    for (const p of [a,b]) {
+      if (Math.abs(p.x)>17.65-radius || p.z < -23.55+radius || p.z > rear-.45-radius) return false;
+    }
     const dx = b.x - a.x, dz = b.z - a.z;
     const squared = dx * dx + dz * dz;
     if (squared < 1e-12) return true;

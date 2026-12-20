@@ -76,6 +76,17 @@ const speech = new Audio();
 let activeClip = '';
 let chapterLength;
 let sceneLeft = 0, lastLine = -1;
+let commsQueue=[], commsCurrent=null, commsUntil=0, commsTask='', suspendedComms=null;
+
+function queueTaskComms() {
+  const key=zone+'-'+step;
+  if (commsTask===key) return;
+  commsTask=key;
+  for (const [index,[speaker,line]] of chapters[zone].lines[step].entries()) {
+    const clip=key+'-'+index;
+    commsQueue.push({key,index,speaker,line,clip,skip:0,length:voiceBank[clip][0]});
+  }
+}
 
 function syncSpeech() {
   const paused = status==='paused' || document.hidden;
@@ -105,9 +116,16 @@ speech.onended = stopSpeech;
 speech.onerror = stopSpeech;
 document.addEventListener('visibilitychange',syncSpeech);
 
-function resetStory() {
-  stopSpeech();
-  $('chapter').hidden = $('radio').hidden = true;
+function resetStory(carry=false) {
+  if (!carry) {
+    stopSpeech();
+    commsQueue=[];
+    commsCurrent=suspendedComms=null;
+    commsUntil=0;
+    commsTask='';
+    $('radio').hidden=true;
+  }
+  $('chapter').hidden = true;
   $('chapter').classList.remove('suspended');
   sceneLeft = 0;
   lastLine = -1;
@@ -115,6 +133,12 @@ function resetStory() {
 
 function startChapter() {
   if (!preferences.cinema) return;
+  if (commsCurrent && commsUntil>player.elapsed) {
+    const remaining=Math.max(0,commsUntil-player.elapsed-.5);
+    suspendedComms={...commsCurrent,skip:commsCurrent.skip+commsCurrent.length-remaining,length:remaining};
+    commsCurrent=null;
+  }
+  $('radio').hidden=true;
   const chapter = chapters[zone];
   const shotA = zone===0 ? chapterCuts[zone] : chapter.image;
   const shotB = zone===0 ? chapter.image : chapterCuts[zone];
@@ -148,6 +172,11 @@ function endChapter() {
   stopSpeech();
   $('chapter').hidden = true;
   sceneLeft = 0;
+  if (suspendedComms) {
+    commsQueue.unshift(suspendedComms);
+    suspendedComms=null;
+    commsUntil=0;
+  }
   controls.reset();
   sound.effect('ready');
 }
@@ -159,23 +188,23 @@ function tickChapter(dt) {
 }
 
 function updateComms() {
-  const first = zone===0 && step===0 ? 15 : 4.5;
-  const offset = encounter.time - first;
-  const second = voiceBank[`${zone}-${step}-0`][0] + 1.6;
-  const index = offset >= second ? 1 : offset >= 0 ? 0 : -1;
-  if (index >= 0 && index !== lastLine) {
-    lastLine = index;
-    const [speaker, line] = chapters[zone].lines[step][index];
-    $('voicePortrait').className = voicePortraits[speaker];
-    $('speaker').textContent = speaker;
-    $('transmission').textContent = line;
-    narrate(`${zone}-${step}-${index}`);
-    const knock = (zone===4 && step===2 && index===0) || (zone===5 && step===1 && index===1);
-    if (preferences.radio || preferences.dubbing) sound.effect(knock ? 'knock' : 'comms');
+  const first=zone===0 && step===0 ? 15 : 4.5;
+  if(encounter.time>=first) queueTaskComms();
+  if(commsCurrent && player.elapsed>=commsUntil) commsCurrent=null;
+  if(!commsCurrent && commsQueue.length && player.elapsed>=commsUntil) {
+    commsCurrent=commsQueue.shift();
+    const {key,index,speaker,line,clip,skip,length}=commsCurrent;
+    commsUntil=player.elapsed+length+.5;
+    if(key===zone+'-'+step) lastLine=index;
+    $('voicePortrait').className=voicePortraits[speaker];
+    $('speaker').textContent=speaker;
+    $('transmission').textContent=line;
+    narrate(clip);
+    if(skip && activeClip) speech.currentTime=skip;
+    const knock=(key==='4-2' && index===0) || (key==='5-1' && index===1);
+    if(preferences.radio || preferences.dubbing) sound.effect(knock ? 'knock' : 'comms');
   }
-  const visible = preferences.radio && !encounter.cleared && index >= 0 &&
-    offset-(index===1 ? second : 0)<Math.max(4.6,voiceBank[`${zone}-${step}-${index}`][0]+.66);
-  if ($('radio').hidden === visible) $('radio').hidden = !visible;
+  $('radio').hidden=!(preferences.radio && commsCurrent);
 }
 
 function openLog() {

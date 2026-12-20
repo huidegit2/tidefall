@@ -42,14 +42,15 @@
 tidefall/
 ├── index.html                   GitHub Pages 项目介绍页
 ├── tidefall.html                单文件离线游戏
-├── assets/media/                项目封面图
-├── assets/tidefall/cg/          角色与章节插画
+├── assets/                      项目图像与章节插画
 ├── docs/                        README 预览截图
 ├── site/                        Pages 游戏介绍网站
+├── scripts/                     离线浏览器回归脚本
+├── ASSET-NOTES.md               素材许可说明
 └── src/                          模块化游戏源码与打包资源
     ├── shell.html               HTML 模板
     ├── *.js、*.css              游戏系统
-    ├── dub-fish/                67 段剧情语音与时长清单
+    ├── dub-fish/                67 段离线剧情语音与时长清单
     └── generated/               天空、封面与战区图片
 ~~~
 
@@ -61,13 +62,19 @@ tidefall/
 python src/build.py
 ~~~
 
-此命令会重建仓库根目录的 tidefall.html，并检查游戏脚本语法。生成后的游戏内嵌全部模块和资源，适合分享与离线运行。
+可选安装 Playwright Python 包和兼容 Chromium 后执行完整离线回归。
+
+~~~sh
+python scripts/check_game.py --seeds 2
+~~~
+
+构建命令会重建仓库根目录的 tidefall.html，并检查游戏脚本语法。生成后的游戏内嵌全部模块和资源，适合分享与离线运行。
 
 ## 技术与许可
 
 - 3D 渲染：Three.js 与 WebGL
 - 背景音乐和音效：Web Audio API
-- 中文剧情配音：Fish Audio 生成并离线嵌入，共 67 段
+- 中文剧情配音：67 段离线嵌入。艾琳采用 Fish Audio 情绪演绎版本，旁白和塔台通讯采用 Edge 神经语音处理版本
 - 字体：Noto Sans CJK SC、Archivo Black、Barlow Condensed
 
 游戏源码采用 MIT License。Three.js 采用 MIT License。Noto Sans CJK SC、Archivo Black 与 Barlow Condensed 使用 SIL Open Font License，对应许可文本随源码保留。游戏图像、音乐与配音为本项目的游戏素材。

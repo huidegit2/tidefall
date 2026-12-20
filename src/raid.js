@@ -61,17 +61,27 @@ function routePath(path, chapter, stepIndex, kind) {
   if (chapter >= 5) return path?.map(([x,z]) => [x,z]);
   const base = routeBase[chapter];
   if (path) {
+    const radius=kind==='escort' ? .85 : .55;
     const points = path.map(([x,z]) => {
-      let px=clamp(x,-13,13), pz=clamp(z,-11,11)+base;
-      // The container lanes and relay pads sit against low route cover.
-      if (chapter===1 && (pz>=base+8.8 || Math.abs(px)>10.5 && pz>=base+1.6 && pz<=base+4.1)) {
-        px=clamp(px,-7.4,7.4);
-      }
-      if (chapter===2 && Math.abs(px)>9 && pz<base-9) px=Math.sign(px)*7.2;
-      if (chapter===3 && pz<base-8.8 && Math.abs(px)>9) px=Math.sign(px)*7.2;
-      if (chapter===4 && pz>base+8.5 && Math.abs(px)>8.2) px=Math.sign(px)*7.2;
-      return [px,pz];
+      const point={x:clamp(x,-13,13),z:clamp(z,-11,11)+base};
+      arena.nav.move(point,0,0,radius);
+      return [point.x,point.z];
     });
+    if (kind==='escort') {
+      const route=[points[0]];
+      for (const [x,z] of points.slice(1)) {
+        const target={x,z};
+        let cursor={x:route[route.length-1][0],z:route[route.length-1][1]};
+        for (let hop=0;hop<24;hop++) {
+          const next=arena.nav.next(cursor,target,radius);
+          if (Math.hypot(next.x-cursor.x,next.z-cursor.z)<.001) break;
+          route.push([next.x,next.z]);
+          cursor=next;
+          if (Math.hypot(cursor.x-x,cursor.z-z)<.001) break;
+        }
+      }
+      return route;
+    }
     return points;
   }
   if (kind === 'advance') {
@@ -129,7 +139,7 @@ function updateMarker() {
 }
 
 function beginTask(resetPosition,fresh=false) {
-  resetStory();
+  resetStory(!fresh || (zone>0 && step===0 && player.elapsed>0));
   clearBattle();
   const area = campaign[zone];
   const sourceTask = area.tasks[step];
@@ -255,6 +265,7 @@ function updateMission(dt) {
     mission.taskCount = `${Math.floor(100*mission.progress)}%`;
   }
   if (mission.progress>=1) {
+    queueTaskComms();
     encounter.cleared = zone===5 && step===5 ? 3.8 : 1.8;
     player.score += 600;
     player.immune = 3;
