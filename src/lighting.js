@@ -228,8 +228,8 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
   const {shadow} = key;
   Object.assign(shadow.camera,{left:-32,right:32,top:29,bottom:-27,near:.5,far:112});
   shadow.camera.updateProjectionMatrix();
-  shadow.bias=-.00012;
-  shadow.normalBias=.024;
+  shadow.bias=-.00007;
+  shadow.normalBias=.012;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
@@ -240,15 +240,17 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
   const emitterTint=new THREE.Color();
   let nextShadow=0, shadowInterval=0, lastZone=-1, lastSlot=-1;
   function resize(quality,limited) {
-    const size=quality==='high' ? 2048 : quality==='low' ? 768 : limited ? 1024 : 1536;
+    const size=quality==='high' ? 2560 : quality==='low' ? 1024 : limited ? 1024 : 1536;
     if (shadow.mapSize.x!==size) {
       shadow.map?.dispose();
       shadow.map=null;
       shadow.mapSize.set(size,size);
-      shadow.normalBias=48/size;
+      // Keep the world-space offset below one shadow texel so small props and
+      // the reactor's deck shadow stay attached at every quality setting.
+      shadow.normalBias=14/size;
     }
     reflection.size(quality,limited);
-    shadowInterval=quality==='high' ? 0 : quality==='low' ? .1 : limited ? .07 : .032;
+    shadowInterval=quality==='high' ? 0 : quality==='low' ? .08 : limited ? .07 : .032;
     nextShadow=0;
   }
   function update(time,zone,player,enemies) {

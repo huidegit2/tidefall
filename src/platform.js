@@ -654,12 +654,13 @@ export function createPlatform(THREE, mergeGeometries, scene) {
     const angle = new THREE.Quaternion().setFromUnitVectors(forward, axis.normalize());
     box(finish, a.lerp(b, .5).toArray(), [width, height, length], angle);
   }
-  function flushBatches(castShadow) {
+  function flushBatches(castShadow, receiveShadow=castShadow) {
     for (const [material, parts] of batches) {
       const combined = mergeGeometries(parts, false);
       for (const part of parts) part.dispose();
       const mesh = new THREE.Mesh(combined, material);
-      mesh.castShadow = mesh.receiveShadow = castShadow && material.isMeshStandardMaterial === true;
+      mesh.castShadow = castShadow && material.isMeshStandardMaterial === true;
+      mesh.receiveShadow = receiveShadow && material.isMeshStandardMaterial === true;
       section?.push(mesh);
       scene.add(mesh);
     }
@@ -1033,7 +1034,9 @@ export function createPlatform(THREE, mergeGeometries, scene) {
       box(steel,[x+s*1.9,8.5+i*.49,ringZ+3.96],[3.36,.16,.37],[.28,0,0]);
     }
   }
-  flushBatches(false);
+  // The raised reactor core is a major light source landmark. Let its housing
+  // cast onto the landing deck while keeping self-shadow acne off its shell.
+  flushBatches(true,false);
   section = cranes;
   for (const s of sides) crane(s,s*24,s>0 ? -11 : -17);
   flushBatches(true);

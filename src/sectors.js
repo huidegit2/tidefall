@@ -1047,12 +1047,12 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
   const hemi = scene.children.find(object=>object.isHemisphereLight);
   const [key,fill] = scene.children.filter(object=>object.isDirectionalLight);
   const climates = [
-    {sky:'#d3e8f5',ground:'#394452',ambient:.78,sun:'#fff1d6',power:3.55,rim:'#afd4ec',bounce:.81,near:9,far:104,env:.95},
-    {sky:'#e2f5ff',ground:'#785949',ambient:.89,sun:'#ffca91',power:4.42,rim:'#cae6ff',bounce:.92,near:12,far:115,env:.86},
-    {sky:'#b9eff2',ground:'#335263',ambient:.82,sun:'#d7fcff',power:2.54,rim:'#82dbf7',bounce:.84,near:8,far:82,env:.82},
-    {sky:'#a5c7ff',ground:'#485784',ambient:.65,sun:'#ccc9fe',power:2.21,rim:'#98baff',bounce:.83,near:11,far:98,env:.44},
-    {sky:'#c2d3e1',ground:'#425062',ambient:.86,sun:'#d0efff',power:2.75,rim:'#ffbd91',bounce:.72,near:6,far:71,env:.46},
-    {sky:'#ffd7b9',ground:'#66444a',ambient:.79,sun:'#ff985d',power:4.32,rim:'#a7d3ff',bounce:1.12,near:10,far:111,env:.69},
+    {sky:'#d3e8f5',ground:'#394452',ambient:.62,sun:'#fff1d6',power:3.55,rim:'#afd4ec',bounce:.48,near:9,far:104,env:.68},
+    {sky:'#e2f5ff',ground:'#785949',ambient:.70,sun:'#ffca91',power:4.42,rim:'#cae6ff',bounce:.56,near:12,far:115,env:.63},
+    {sky:'#b9eff2',ground:'#335263',ambient:.66,sun:'#d7fcff',power:2.54,rim:'#82dbf7',bounce:.51,near:8,far:82,env:.60},
+    {sky:'#a5c7ff',ground:'#485784',ambient:.54,sun:'#ccc9fe',power:2.21,rim:'#98baff',bounce:.50,near:11,far:98,env:.36},
+    {sky:'#c2d3e1',ground:'#425062',ambient:.63,sun:'#d0efff',power:2.75,rim:'#ffbd91',bounce:.45,near:6,far:71,env:.38},
+    {sky:'#ffd7b9',ground:'#66444a',ambient:.65,sun:'#ff985d',power:4.32,rim:'#a7d3ff',bounce:.68,near:10,far:111,env:.52},
   ];
   const builders = [null,terminal,cooling,radar,hangar,reactor];
   let active;
