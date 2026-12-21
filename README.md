@@ -1,6 +1,6 @@
 # 沉潮 · TIDEFALL
 
-<p align="center"><img src="assets/media/titan-storm-deck.webp" width="100%" alt="暴雨中的巨型救援机甲，胸口亮起橙色核心，站在海上平台"><br><strong>风暴逼近海上平台。驾驶机甲，沿栈桥推进六个战区，救回被困船员。</strong></p>
+<p align="center"><img src="assets/media/titan-storm-deck.webp" width="100%" alt="暴雨中的巨型救援机甲，胸口亮起橙色核心，站在海上平台"><br><strong>风暴逼近海上平台。驾驶机甲，穿越六个战区，救回被困船员。</strong></p>
 
 <p align="center"><a href="https://huidegit2.github.io/tidefall/"><img src="https://img.shields.io/badge/立即游玩-GitHub%20Pages-f4a83b?style=for-the-badge" alt="GitHub Pages 在线游戏"></a> <a href="https://github.com/huidegit2/tidefall/blob/main/tidefall.html"><img src="https://img.shields.io/badge/离线单文件-下载-8fd9e9?style=for-the-badge" alt="单文件游戏"></a></p>
 
@@ -8,9 +8,9 @@
 
 ## 游戏预览
 
-<p align="center"><img src="docs/preview-desktop.png" width="100%" alt="海上登陆区战斗场景、目标雷达、生命值、护盾与武器 HUD"><br><sub>海上服务栈桥 · 沿青色路线推进</sub></p>
+<p align="center"><img src="docs/preview-desktop.png" width="100%" alt="海上登陆区战斗场景、目标雷达、生命值、护盾与武器 HUD"><br><sub>海上登陆区 · 首次接敌</sub></p>
 
-<table><tr><td width="48%"><img src="docs/preview-mobile.png" width="100%" alt="泰坦封面与竖屏菜单"></td><td><h3>在深海风暴之上展开救援</h3><p>穿过五段海上服务栈桥和主反应堆，击退海底自动机，为平台恢复供电与通信，带被困船员回到甲板。</p><ul><li>第一人称机甲战斗和六章战役</li><li>五种武器、护盾、冲刺、雷达与首领战</li><li>中文剧情、角色通讯和动态背景音乐</li><li>适配桌面、手机与触控操作</li><li>单文件离线运行，无需登录或安装</li></ul></td></tr></table>
+<table><tr><td width="48%"><img src="docs/preview-mobile.png" width="100%" alt="泰坦封面与竖屏菜单"></td><td><h3>在深海风暴之上展开救援</h3><p>在六个战区清除敌军、守住设施并推进救援行动，击退海底自动机，为平台恢复供电与通信，带被困船员回到甲板。</p><ul><li>第一人称机甲战斗和六章战役</li><li>五种武器、护盾、冲刺、雷达与首领战</li><li>中文剧情、角色通讯和动态背景音乐</li><li>适配桌面、手机与触控操作</li><li>单文件离线运行，无需登录或安装</li></ul></td></tr></table>
 
 ## 开始游戏
 

@@ -66,15 +66,12 @@ function dockLighting(platform,atmosphere) {
         #include <project_vertex>`);
       shader.fragmentShader='varying vec3 steelPoint;\n'+skyGLSL+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec2 uvDock=(steelPoint.xz*vec2(1.,-1.)+vec2(18.,22.))/vec2(36.,46.);
-        // Keep the original deck light atlas away from repeated approach UVs.
-        float legacyDock=step(-18.,steelPoint.x)*step(steelPoint.x,18.)*
-          step(-24.,steelPoint.z)*step(steelPoint.z,22.);
         float attachment=1.-smoothstep(.02,.82,steelPoint.y);
         float lowWall=1.-smoothstep(1.4,4.7,steelPoint.y);
-        vec2 glow=texture2D(dockMap,clamp(uvDock,0.,1.)).gb*legacyDock;
+        vec2 glow=texture2D(dockMap,clamp(uvDock,0.,1.)).gb;
         vec3 spill=vec3(.12,.78,1.)*glow.r+vec3(1.,.39,.11)*glow.g;
         float distanceToEdge=max(abs(steelPoint.x)-18.,abs(steelPoint.z+1.)-23.);
-        float nearDeck=(1.-smoothstep(1.,5.,distanceToEdge))*legacyDock;
+        float nearDeck=1.-smoothstep(1.,5.,distanceToEdge);
         outgoingLight *= mix(.90,cloudBreak(steelPoint.xz-steelPoint.y*vec2(-.54,-.82)),.75);
         outgoingLight += nearDeck*lowWall*spill*(.016+diffuseColor.rgb*.32);
         outgoingLight *= 1.-.57*attachment*nearDeck;
@@ -123,13 +120,12 @@ function wetReflection(THREE,renderer,scene,camera,deck,atmosphere,light) {
     ` + shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       vec3 p = vec3(vMapUv.x*36.-18.,0.,22.-vMapUv.y*46.);
-      float legacyDock=step(-18.,p.x)*step(p.x,18.)*step(-24.,p.z)*step(p.z,22.);
       vec2 stencilUv=(p.xz-vec2(0.,3.))*vec2(1.,-1.)/4.13+.5;
-      float stencil=texture2D(insignia,clamp(stencilUv,0.,1.)).r*legacyDock;
+      float stencil=texture2D(insignia,stencilUv).r;
       float scuffs=smoothstep(.012,.094,diffuseColor.g);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.67,.54),stencil*(.38+.47*scuffs));
     `).replace('#include <opaque_fragment>',`
-      vec3 footprint=texture2D(dockMap,clamp(vMapUv,0.,1.)).rgb*legacyDock;
+      vec3 footprint=texture2D(dockMap,vMapUv).rgb;
       float sunlight=cloudBreak(p.xz);
       outgoingLight *= sunlight;
       if (poolAmount > .0) {
@@ -239,11 +235,10 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
   renderer.shadowMap.autoUpdate=false;
   const coreLight = new THREE.PointLight(0xff621b,0,8,2);
   const pulseLight = new THREE.PointLight(0x6deaff,0,5,2);
-  scene.add(coreLight,pulseLight,key.target);
+  scene.add(coreLight,pulseLight);
   const shieldTint=new THREE.Color(0x4dceff);
   const emitterTint=new THREE.Color();
   let nextShadow=0, shadowInterval=0, lastZone=-1, lastSlot=-1;
-  let keyZ=-38, lightAnchor=Infinity;
   function resize(quality,limited) {
     const size=quality==='high' ? 2048 : quality==='low' ? 768 : limited ? 1024 : 1536;
     if (shadow.mapSize.x!==size) {
@@ -259,20 +254,11 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
   function update(time,zone,player,enemies) {
     const force = lastZone!==zone || time===0;
     if (lastZone!==zone) {
-      keyZ=key.position.z;
       platform.setSkyline(zone);
       platform.markings.set(zone);
       light.controls.indoors.value=zone===4 ? 1 : 0;
     }
     lastZone=zone;
-    const anchor = zone < 5 ? Math.round(player.pos.z/4)*4 : 0;
-    const moved = anchor!==lightAnchor || key.position.z!==keyZ+anchor;
-    if (moved) {
-      lightAnchor=anchor;
-      key.target.position.z=anchor;
-      key.target.updateMatrixWorld();
-      key.position.z=keyZ+anchor;
-    }
     let hero = null, best=Infinity;
     for(const e of enemies) {
       const d=e.core.distanceToSquared(player.pos)/(e.kind==='boss' ? 32 : e.kind==='brute' ? 3 : 1);
@@ -301,7 +287,7 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
     pulseLight.position.set(.29,-.22,-1.28).applyQuaternion(camera.quaternion).add(camera.position);
     pulseLight.intensity=player.recoil**2*8.5 + 3.2*sweep + shield;
     pulseLight.color.copy(emitterTint).lerp(shieldTint,shield/Math.max(.001,pulseLight.intensity));
-    if (force || moved || time>=nextShadow || nextShadow-time>shadowInterval) {
+    if (force || time>=nextShadow || nextShadow-time>shadowInterval) {
       renderer.shadowMap.needsUpdate=true;
       nextShadow=time+shadowInterval;
     }

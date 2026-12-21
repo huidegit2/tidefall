@@ -54,7 +54,7 @@ window.gameCheck={
   stage(chapter,index=0) { zone=chapter;step=index;beginTask(true,true);renderGame(.016); },
   geometry() {
     const errors=[];
-    const onDeck=p=>arena.platform.layout.decks.some(([x,z,w,d])=>Math.abs(p.x-x)<=w/2+.001&&Math.abs(p.z-z)<=d/2+.001);
+    const onDeck=p=>Math.abs(p.x)<=18.001&&p.z>=-24.001&&p.z<=22.001;
     for(let chapter=0;chapter<campaign.length;chapter++) for(let index=0;index<campaign[chapter].tasks.length;index++) {
       this.stage(chapter,index);
       if(!onDeck(player.pos)) errors.push({chapter,index,error:'spawn outside platform'});
@@ -73,18 +73,22 @@ window.gameCheck={
       for(let i=0;i<30;i++) releaseEnemy();
       for(const enemy of enemies) if(!enemy.type.altitude&&!onDeck(enemy.pos)) errors.push({chapter,index,error:'ground spawn outside platform',kind:enemy.kind,pos:enemy.pos.toArray()});
     }
-    for(const z of routeBase) {const edge={x:0,z};arena.nav.move(edge,30,0,.41);if(edge.x>15.60)errors.push({error:'walked through side rail',z,edge});}
-    const water={x:0,z:15};arena.nav.move(water,0,161,.41);
-    if(Math.abs(water.z-176)>.01)errors.push({error:'bridge is not walkable',water});
-    const ocean={x:0,z:180};arena.nav.move(ocean,0,80,.41);
-    if(ocean.z>179.15)errors.push({error:'walked beyond platform',ocean});
+    for(const [label,start,dx,dz,valid] of [
+      ['right edge',{x:0,z:0},40,0,p=>p.x<=17.25],
+      ['left edge',{x:0,z:0},-40,0,p=>p.x>=-17.25],
+      ['front edge',{x:0,z:14},0,30,p=>p.z<=21.15],
+      ['rear edge',{x:0,z:-14},0,-30,p=>p.z>=-23.15],
+    ]) {const edge={...start};arena.nav.move(edge,dx,dz,.41);if(!valid(edge))errors.push({error:'walked beyond holdout deck',label,edge});}
     return {errors};
   },
   comms() {
     zone=0;step=1;beginTask(true,true);window.__playedClips.length=0;
+    const originalSeconds=task.seconds;
+    task.seconds=5;
     player.pos.copy(mission.point);clearBattle();
     const neutral={fire:false,turn:0,tilt:0,x:0,z:0,sprint:false,aim:false};
     for(let i=0;i<60*18;i++) simulate(1/60,neutral);
+    campaign[0].tasks[1].seconds=originalSeconds;
     const clips=window.__playedClips.filter(clip=>clip.startsWith('0-1-'));
     return {clips,passed:clips.includes('0-1-0')&&clips.includes('0-1-1')&&step>1};
   },

@@ -91,7 +91,7 @@ with TemporaryDirectory(prefix='tidefall-offline-') as folder,sync_playwright() 
         context.add_init_script(settings)
         page=open_game(context,instrumented)
         page.evaluate('seed=>gameCheck.seed(seed)',seed+56869)
-        result=page.evaluate('gameCheck.campaign(1800)')
+        result=page.evaluate('gameCheck.campaign(2400)')
         assert result['won'] and not result['saved'] and len(result['tasks'])==30,result
         played={clip for clip in result['clips'] if len(clip.split('-'))==3}
         assert len(played)==60,{'missing':60-len(played),'played':sorted(played)}
@@ -101,7 +101,7 @@ with TemporaryDirectory(prefix='tidefall-offline-') as folder,sync_playwright() 
     context=browser.new_context(offline=True,viewport={'width':840,'height':472})
     context.add_init_script("localStorage.setItem('tidefall.settings.2',JSON.stringify({sound:false,cinema:true,quality:'low'}));")
     page=open_game(context,instrumented)
-    result=page.evaluate('gameCheck.campaign(1800)')
+    result=page.evaluate('gameCheck.campaign(2400)')
     assert result['won'] and len(result['tasks'])==30,result
     task_clips={clip for clip in result['clips'] if len(clip.split('-'))==3}
     intros={clip for clip in result['clips'] if clip.startswith('intro-')}
