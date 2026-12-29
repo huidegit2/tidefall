@@ -23,9 +23,9 @@
 
 ## 游戏预览
 
-<p align="center"><img src="docs/preview-desktop.png" width="100%" alt="海上登陆区战斗场景、目标雷达、生命值、护盾与武器 HUD"><br><sub>海上登陆区 · 首次接敌</sub></p>
+<p align="center"><img src="docs/preview-desktop.png" width="100%" alt="新版舰载战术终端大厅、机甲展示和章节预览"><br><sub>舰载战术终端 · 桌面大厅</sub></p>
 
-<table><tr><td width="48%"><img src="docs/preview-mobile.png" width="100%" alt="泰坦封面与竖屏菜单"></td><td><h3>在深海风暴之上展开救援</h3><p>在六个战区清除敌军、守住设施并推进救援行动，击退海底自动机，为平台恢复供电与通信，带被困船员回到甲板。</p><ul><li>第一人称机甲战斗和六章战役</li><li>六种武器、护盾、冲刺、雷达与首领战</li><li>中文剧情、角色通讯和动态背景音乐</li><li>适配桌面、手机与触控操作</li><li>单文件离线运行，无需登录或安装</li></ul></td></tr></table>
+<table><tr><td width="48%"><img src="docs/preview-mobile.png" width="100%" alt="新版舰载战术终端大厅和六章战区预览"></td><td><h3>在深海风暴之上展开救援</h3><p>在六个战区清除敌军、守住设施并推进救援行动，击退海底自动机，为平台恢复供电与通信，带被困船员回到甲板。</p><ul><li>第一人称机甲战斗和六章战役</li><li>六种武器、护盾、冲刺、雷达与首领战</li><li>中文剧情、角色通讯和动态背景音乐</li><li>适配桌面、手机与触控操作</li><li>单文件离线运行，无需登录或安装</li></ul></td></tr></table>
 
 ## 开始游戏
 
