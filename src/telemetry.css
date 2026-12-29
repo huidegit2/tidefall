@@ -9,7 +9,7 @@
 #combatUI>div,#combatUI>canvas{position:absolute}
 #combatUI .film{background:radial-gradient(ellipse at center,transparent 52%,#03122635 100%),linear-gradient(transparent 76%,#02132b80),linear-gradient(#0718304f,transparent 20%)}
 #combatUI #damage{background:radial-gradient(ellipse at center,transparent 40%,#e02e1040 64%,#f52e09b5);opacity:0}
-#combatUI.shield-up .film{box-shadow:inset 0 0 5vw #59fff14f,inset 0 0 1.6vw #43f8ff82}
+#combatUI.overdrive .film{box-shadow:inset 0 0 5vw #59fff14f,inset 0 0 1.6vw #43f8ff82}
 #combatUI .line{display:block;position:relative;height:4px;background:#06142e8c;overflow:hidden}
 #combatUI .line>span{display:block;width:100%;height:100%;background:currentColor;transform-origin:0 50%}
 #mission{left:var(--left);top:var(--top);width:20.2em;max-width:32vw}
@@ -45,13 +45,7 @@
 .pilot-name{color:#fff;font-weight:750;letter-spacing:.07em;display:flex;align-items:center;gap:1.2em}
 #upgrade{font-size:.9em;color:var(--ice)}
 #guard{left:50%;bottom:calc(var(--bottom) - .2em);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 1px 4px #03112ca1)}
-#shieldDial{position:relative;display:grid;place-items:center;width:5.15em;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 65%,#14766e,#133435 64%,#082026 68%);border:1px solid #b1efe7;box-shadow:0 0 17px #2bb69a7d,inset 0 0 20px #82efdd4f}
-#shieldFill{position:absolute;inset:3px;border-radius:50%;background:conic-gradient(from 180deg,var(--ice) var(--arc),#f1ffff29 0);mask-image:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
-#shieldDial svg{position:absolute;width:51%;height:51%;stroke-width:2;fill:#a2ffe322;filter:drop-shadow(0 0 6px #83f7da9c)}
-.shield-up #shieldDial{background:radial-gradient(#298f93,#7ee8d0);box-shadow:0 0 24px #a4fcea}
-#shieldCounter{position:absolute;font:600 2.65em/1 var(--number)}#guard.waiting svg{display:none}#guard.waiting #shieldDial{box-shadow:none;background:#0a1a33af;border-color:#d9f8ff91}
 #guard kbd{position:relative;margin-top:-.62em;font-size:.91em;background:#ecfaf3;font-weight:600;color:#132b30;text-shadow:none;padding:0 .5em;border-radius:2px;line-height:1.35}
-#shieldTime{font-weight:600;color:white;font-size:.83em;margin-top:.25em;white-space:nowrap;letter-spacing:.12em}
 #ammo{right:var(--right);transform:skewX(-8deg);width:14.7em}
 .counter{display:flex;align-items:baseline;justify-content:flex-end;gap:.42em}
 .counter .itemShape{width:6.2em;height:2.75em;align-self:center;margin-right:auto}
@@ -83,7 +77,7 @@
   #clockPanel #fallback:before{display:none}
 }
 #combatUI:has(#warning:not([hidden])) #notice{display:none}
-#mission .progress,#clockPanel,#shieldTime,.life,.counter{font-variant-numeric:tabular-nums}
+#mission .progress,#clockPanel,#ultimateTime,.life,.counter{font-variant-numeric:tabular-nums}
 #mission .line span{background:linear-gradient(90deg,#57dbe6,#b2f5ed)}
 #clockPanel #pauseBtn:hover{background:#adefff38}
 #warning{font-weight:750;text-shadow:0 1px 3px #591607}
@@ -98,14 +92,14 @@
 #touchUI button{width:clamp(43px,11vmin,60px);aspect-ratio:1;right:var(--right);bottom:calc(var(--bottom) + 6.7em);font-size:13px}
 #touchUI #fireBtn{width:clamp(64px,16vmin,88px);background:#ac482492;border:2px solid #ffb580bb;right:calc(var(--right) + 1vw)}#fireBtn svg{width:54%;height:54%}
 #touchUI #jumpBtn,#touchUI #switchBtn{right:calc(var(--right) + 1vw + clamp(76px,18vmin,102px))}
-#touchUI #shieldBtn,#touchUI #switchBtn{bottom:calc(var(--bottom) + 6.7em + clamp(76px,18vmin,102px))}#touchUI #shieldBtn{right:calc(var(--right) + 3vw);color:var(--ice)}
+#touchUI #ultimateBtn,#touchUI #switchBtn{bottom:calc(var(--bottom) + 6.7em + clamp(76px,18vmin,102px))}#touchUI #ultimateBtn{right:calc(var(--right) + 3vw);color:var(--ice)}
 #touchUI button:active{background:#ffc68b7d}
 @media(max-width:980px),(max-height:560px){
   #combatUI{--scale:12px;--top:max(2.8vh,env(safe-area-inset-top),9px);--bottom:max(3.1vh,env(safe-area-inset-bottom),12px)}
   #mission{width:18em}#mission .zone{gap:.6em;letter-spacing:0}#mission .mission-body{padding:.64em .9em .5em .45em}
   #bossPanel{width:34vw}#bossPanel>div:first-child{gap:.55em;letter-spacing:0}#radar{width:clamp(84px,13vw,114px)}
   .telemetry{width:10.6em}.avatar{width:4.8em;height:4.8em}#hp{font-size:2.4em}#battery{font-size:3em}
-  #guard #shieldDial{width:4.8em}#ammo{width:13.6em}#notice{max-width:33vw}
+  #guard #ultimateDial{width:4.8em}#ammo{width:13.6em}#notice{max-width:33vw}
 }
 @media(max-width:720px){
   #combatUI{--left:max(3vw,env(safe-area-inset-left),11px);--right:max(3vw,env(safe-area-inset-right),11px)}
@@ -116,16 +110,16 @@
   #radio{font-size:12px;line-height:1.48;padding:.65em .9em;gap:.75em;bottom:31%;max-width:94vw}
 }
 @media(max-width:560px){
-  #combatUI{--scale:11px}.avatar{width:10.4vw;height:10.4vw;padding:2px}#vitals{gap:.48em}.telemetry{width:23vw}#ammo{width:31.4vw}#itemKeys{display:none}.pilot-name,.item-name{font-size:10px}#upgrade{display:none}.counter .itemShape{width:12vw;height:2em}#hp,#battery{font-size:2.29em}#capacity,.life span{font-size:1.06em}#guard #shieldDial{width:12.3vw}#shieldTime{font-size:9px}.life i{font-size:1.1em}#shieldCounter{font-size:2em}
+  #combatUI{--scale:11px}.avatar{width:10.4vw;height:10.4vw;padding:2px}#vitals{gap:.48em}.telemetry{width:23vw}#ammo{width:31.4vw}#itemKeys{display:none}.pilot-name,.item-name{font-size:10px}#upgrade{display:none}.counter .itemShape{width:12vw;height:2em}#hp,#battery{font-size:2.29em}#capacity,.life span{font-size:1.06em}#guard #ultimateDial{width:12.3vw}#ultimateTime{font-size:9px}.life i{font-size:1.1em}#ultimateCounter{font-size:2em}
 }
 @media(max-height:530px) and (orientation:landscape){
   #combatUI{--scale:11px}#mission{max-width:29vw}#mission .zone{height:1.9em;gap:.35em}#mission .mission-body{padding:.4em .7em .4em .38em}#mission .line{margin:.52em 0 .4em}
   #mission #taskName{font-size:1.17em}#taskInfo{line-height:1.28;font-size:1em}#radar{width:clamp(62px,20vh,93px)}
   #bossPanel{top:var(--top);width:32vw;padding:.44em .7em .55em}#bossPanel>div:first-child{gap:.3em}#bossPanel b,#bossState{font-size:.96em}#bossValue{font-size:1.08em}
-  #vitals{gap:.52em}.avatar{width:4em;height:4em}.telemetry{width:10em}#hp{font-size:2em}#battery{font-size:2.27em}#guard #shieldDial{width:3.9em}#shieldTime{font-size:.8em}#ammo{width:12em}#itemKeys i{padding:0 .27em}.counter .itemShape{width:4.7em}
+  #vitals{gap:.52em}.avatar{width:4em;height:4em}.telemetry{width:10em}#hp{font-size:2em}#battery{font-size:2.27em}#guard #ultimateDial{width:3.9em}#ultimateTime{font-size:.8em}#ammo{width:12em}#itemKeys i{padding:0 .27em}.counter .itemShape{width:4.7em}
   #notice,#bossPanel:not([hidden])~#notice{top:16%;max-width:34vw;padding:.35em 1em}#warning{top:30%;max-width:45vw}#guidance,#combatUI.touch #guidance{bottom:27%;font-size:1em;max-width:45vw}
   #radio{bottom:24%;font-size:11px;max-width:48vw;padding:.4em .65em;gap:.7em}#radio svg{display:none}
-  #joystick{bottom:calc(var(--bottom) + 5.5em)}#touchUI button{bottom:calc(var(--bottom) + 4.3em)}#touchUI #shieldBtn,#touchUI #switchBtn{bottom:calc(var(--bottom) + 4.3em + 68px)}
+  #joystick{bottom:calc(var(--bottom) + 5.5em)}#touchUI button{bottom:calc(var(--bottom) + 4.3em)}#touchUI #ultimateBtn,#touchUI #switchBtn{bottom:calc(var(--bottom) + 4.3em + 68px)}
 }
 /* A resized desktop keeps its keyboard HUD, including the current hotkey. */
 @media(max-width:980px){
@@ -145,13 +139,13 @@
   #itemKeys i:not(.active){display:none}
   #combatUI:not(.touch) #guard kbd{font-size:10px}
   #combatUI:not(.touch) #guidance{max-width:96vw;padding:.45em .85em}
-  #combatUI:not(.touch) #shieldTime{letter-spacing:.03em}
+  #combatUI:not(.touch) #ultimateTime{letter-spacing:.03em}
 }
 @media(max-height:530px) and (orientation:landscape){
   #combatUI:not(.touch) #guidance{bottom:calc(var(--bottom) + 6.5em);padding:.33em .8em}
   #combatUI:not(.touch) #radio{bottom:calc(var(--bottom) + 6.55em);max-width:72vw}
   #combatUI:not(.touch):has(#radio:not([hidden])) #charging{bottom:auto;top:54%;font-size:10px}
-  #combatUI:not(.touch) #guard #shieldDial{width:3.55em}
+  #combatUI:not(.touch) #guard #ultimateDial{width:3.55em}
   #notice,#bossPanel:not([hidden])~#notice{top:calc(var(--top) + 3.4em);max-width:37vw}
   #warning{top:calc(var(--top) + 3.8em);max-width:42vw;padding:.3em .8em}
 }
@@ -178,7 +172,6 @@
 #clockPanel,#mission .zone{background:linear-gradient(105deg,#061724ee,#0b2330d9)}
 #clockPanel #pauseBtn:hover{color:var(--amber)}
 #taskInfo{color:#dae8ec}
-#shieldTime{padding:.18em .5em;background:#041727be;border-radius:2px}
 #itemKeys i{font-style:normal}
 #combatUI #guidance{font-weight:500;border:0;border-radius:2px;background:linear-gradient(90deg,transparent,#061723dc 9% 91%,transparent);padding-inline:1.55em}
 @media(max-width:720px){#vitals,#ammo{padding-inline:.28em .58em}#ammo{box-sizing:border-box}#combatUI #guidance{padding-inline:.58em;font-size:10px}}
@@ -200,3 +193,68 @@
 @media(prefers-reduced-motion:reduce){
   #combatUI .waves i{animation:none;transform:scaleY(.55)}
 }
+
+/* Shipboard tactical HUD */
+#combatUI{
+  --left:max(3vw,env(safe-area-inset-left),16px);
+  --right:max(3vw,env(safe-area-inset-right),16px);
+  --top:max(3.2vh,env(safe-area-inset-top),14px);
+  --bottom:max(4.2vh,env(safe-area-inset-bottom),16px);
+  --glass:linear-gradient(110deg,#04141de9,#082630d1 82%);
+  --signal:#83ffd0;
+  --hud-line:#77e2df61;
+  --hud-dim:#a9c6cb;
+  color:#edf9f5;
+  font-family:var(--body);
+  text-shadow:0 1px 2px #001016;
+}
+#combatUI .film{background:radial-gradient(ellipse at center,transparent 50%,#00101762 100%),linear-gradient(transparent 78%,#00141bb8),repeating-linear-gradient(0deg,#8be7e607 0 1px,transparent 1px 4px);opacity:.6}
+#combatUI #damage{background:radial-gradient(ellipse at center,transparent 35%,#f24a2634 69%,#f24a269e);mix-blend-mode:screen}
+#mission{left:var(--left);top:var(--top);width:min(23em,30vw);max-width:34vw}
+#mission .zone{height:2em;gap:.55em;padding-right:.8em;background:#04151ce8;border:1px solid var(--hud-line);border-left:2px solid var(--signal);font-family:var(--number);letter-spacing:.08em}
+#sectorNum{background:var(--signal);color:#062127;padding:0 .8em 0 .58em;clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}
+#sectorNum,#stepNum,#taskCount,#bossValue{font-family:var(--number);font-weight:700}
+#stepNum{color:#a7d9d5}
+#mission .mission-body{padding:.75em 1em .7em .85em;background:var(--glass);border:1px solid var(--hud-line);border-top:0;border-left:2px solid #83ffd0a8;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}
+#combatUI #taskName{font-family:var(--heavy);font-size:1.34em;letter-spacing:.07em;transform:none}
+#taskInfo{color:#bfd4d6;font-size:.86em;line-height:1.5}
+#mission .line{height:4px;margin:.65em 0 .4em;background:#24525a;color:var(--signal)}
+#mission .line:after{content:"";position:absolute;inset:-1px;background:linear-gradient(90deg,transparent 24%,#d8ffff 24.5% 25%,transparent 25.5% 49%,#d8ffff 49.5% 50%,transparent 50.5% 74%,#d8ffff 74.5% 75%,transparent 75.5%);opacity:.25}
+#mission .progress{color:#a9dcd4;font-family:var(--number);font-size:.82em}
+#clockPanel{right:var(--right);top:var(--top);height:2.2em;padding-left:.72em;background:#04161de9;border:1px solid var(--hud-line);border-left:2px solid var(--amber);box-shadow:0 6px 20px #00101688;clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%)}
+#clockPanel>svg{color:var(--amber)}#missionClock{font-family:var(--number);font-size:1.26em;letter-spacing:.08em}#clockPanel #pauseBtn{width:2.2em;border-left:1px solid var(--hud-line)}
+#clockPanel #pauseBtn:hover{background:#82ffd02a;color:var(--signal)}
+#radar{right:var(--right);top:calc(var(--top) + 2.9em);width:clamp(112px,11vw,188px);height:auto;padding:6px;border:1px solid #75e3db70;background:#04151bd0;box-shadow:0 8px 22px #0010169c;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+#bossPanel{top:var(--top);width:min(36vw,600px);padding:.45em 1.1em .78em;border:1px solid #ffaf6d40;border-left:2px solid #ff8d6a;background:linear-gradient(90deg,transparent,#1c1718d9 16% 84%,transparent);backdrop-filter:blur(6px)}
+#bossPanel b{font-family:var(--heavy);letter-spacing:.08em}#bossState{color:#ffca91;font-family:var(--number);font-size:.82em}#bossValue{color:#ffcf8a}
+#bossPanel .line{height:.55em;background:#3c2625;box-shadow:0 0 9px #fc643d3c}#bossPanel #bossFill{background:linear-gradient(90deg,#ff6c45,#ffc05d)}
+#vitals,#ammo{bottom:var(--bottom);padding:.45em .72em;border:1px solid var(--hud-line);background:var(--glass);box-shadow:0 9px 24px #0010168c;filter:none;clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+#vitals{left:var(--left);border-left:2px solid var(--signal);transform:none;gap:.8em}
+#vitals .avatar{width:4.85em;height:4.85em;padding:2px;background:linear-gradient(145deg,#dffff2,var(--signal));clip-path:polygon(0 0,100% 0,100% 84%,84% 100%,0 100%)}
+#vitals .telemetry{width:13em}.life{gap:.42em}.life i{color:var(--signal);font-size:1.25em}#hp{font-family:var(--number);font-size:2.9em;color:#f2fff8}.life span{font-family:var(--number);color:#a8c9c9}
+.telemetry .line{height:.64em!important;margin:.26em 0 .35em;background:#17434a;mask-image:repeating-linear-gradient(to right,#000 0 calc(10% - 2px),transparent calc(10% - 2px) 10%)}
+.telemetry .line>span{background:linear-gradient(90deg,#83ffd0,#78e7ff)}.pilot-name{color:#dff6f1;font-family:var(--number);font-size:.86em;letter-spacing:.1em}.pilot-name:before{content:"PILOT / ";color:#8db6ba;font-size:.8em}
+#ammo{right:var(--right);border-right:2px solid var(--amber);transform:none;width:15em;box-sizing:content-box}.counter{gap:.35em}.counter .itemShape{width:5.7em;height:2.6em;color:var(--item);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--item) 45%,transparent))}.item-name{font-family:var(--number);font-size:.83em;letter-spacing:.08em}.item-name b{color:#f0fbf4}.item-name:before{content:"LOADOUT / ";color:#85aeb1;font-size:.77em}#battery{font-family:var(--number);font-size:3.55em;color:#f2fff8}#capacity{font-family:var(--number);color:#9bc5c7}.ammo .line{}
+#ammo .line{height:.4em;color:var(--item);background:#21434b;mask-image:repeating-linear-gradient(to right,#000 0 calc(8.333% - 2px),transparent calc(8.333% - 2px) 8.333%)}#itemKeys i{background:#09242d;border-color:#6dd8dc55;color:#c9e4e2;font-family:var(--number)}#itemKeys .active{background:var(--amber);color:#092127;border-color:#ffe2a1}
+#guard{left:50%;bottom:calc(var(--bottom) + .1em);transform:translateX(-50%);width:9.6em;gap:.08em;filter:drop-shadow(0 6px 16px #001016bf)}
+#guard #ultimateDial{position:relative;display:grid;place-items:center;width:5.45em;aspect-ratio:1;border:1px solid #83ffd0b8;border-radius:50%;background:radial-gradient(circle,#0d4b4d 0 40%,#071f29 42% 67%,#05141b 69%);box-shadow:0 0 22px #5de4c94d,inset 0 0 20px #83ffd02b;isolation:isolate}
+#guard #ultimateDial:before,#guard #ultimateDial:after{content:"";position:absolute;inset:7px;border:1px dashed #83ffd063;border-radius:50%;animation:ultimateSpin 9s linear infinite}
+#guard #ultimateDial:after{inset:.95em;border-color:#f5b84f80;animation-direction:reverse;animation-duration:6s}
+#ultimateFill{position:absolute;inset:4px;border-radius:50%;background:conic-gradient(from 180deg,var(--signal) var(--arc,0deg),#dffff418 0);mask-image:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));filter:drop-shadow(0 0 5px #83ffd07c)}
+#ultimateCounter{position:relative;z-index:1;color:#e8fff6;font:800 1.22em/1 var(--number);letter-spacing:.04em;text-shadow:0 0 8px #83ffd0b8}
+#guard>kbd{z-index:2;margin-top:-.85em;padding:.12em .6em;background:#baffd9;color:#062127;border:1px solid #effff3;font:800 .75em var(--number);box-shadow:0 3px 9px #001016}
+#ultimateTime{padding:.22em .45em;background:#051820e8;border:1px solid #6bd7d94c;color:#b5d8d5;font:700 .65em/1.2 var(--number);letter-spacing:.06em;white-space:nowrap}
+@keyframes ultimateSpin{to{transform:rotate(360deg)}}
+#notice,#warning,#charging,#guidance{border:1px solid #79dfe038;background:#04171fd9;backdrop-filter:blur(8px);font-family:var(--number);letter-spacing:.08em}
+#notice{top:17%;color:#e9fff6;font-size:1.05em}#warning{color:#ffe5c0;background:#3b201de8;border-color:#ff9b6a8a}#charging{color:#ffd99c}#guidance{color:#bce6e1;border-color:#67d6d52e}
+#radio{background:#061c25ed;border:1px solid #69dad55c;border-left:2px solid var(--amber);box-shadow:0 8px 20px #0010169c}.waves i{background:var(--signal)}#voicePortrait{border-color:var(--signal)}#radio b{color:var(--amber)}
+#combatUI #touchUI{z-index:3}#joystick,#touchUI button{border-color:#80e2dd91;background:#062630db;box-shadow:0 6px 18px #0010169c;font-family:var(--number);letter-spacing:.05em}#joystick i{border-color:var(--signal);background:#83ffd042}#touchUI #ultimateBtn{display:grid;color:#062127;background:linear-gradient(145deg,#a8ffd4,#5de5c4);border-color:#e0fff0;text-shadow:none}#touchUI #fireBtn{background:#7c332bb8;border-color:#ff9c7d}#touchUI button:active{background:#a8ffd47d}
+@media(max-width:980px){#mission{width:19em;max-width:35vw}#radar{width:clamp(88px,13vw,126px)}#vitals,#ammo{padding-block:.3em}#vitals .telemetry{width:11em}#ammo{width:13.4em}#guard #ultimateDial{width:5.4em}}
+@media(max-width:720px){#mission{max-width:58vw}#bossPanel{width:min(75vw,320px)}#radar{top:calc(var(--top) + 2.7em)}#vitals,#ammo{bottom:var(--bottom)}#vitals{max-width:calc(50vw - 26px)}#vitals .avatar{width:4.1em;height:4.1em}.telemetry .line{height:.54em!important}.pilot-name:before{display:none}#ammo{width:31vw;box-sizing:border-box}.counter .itemShape{width:11vw}#battery{font-size:2.5em}#capacity{font-size:1em}.item-name:before{display:none}#guard{bottom:calc(var(--bottom) + 1em)}#guard #ultimateDial{width:13.5vw;min-width:58px}#ultimateTime{font-size:8px}#notice{top:25%;max-width:88vw}#warning{top:40%;max-width:90vw}#guidance{max-width:92vw}.touch-mode #guard{bottom:calc(var(--bottom) + 1em)}}
+@media(max-width:560px){#combatUI{--scale:10px}#mission{max-width:60vw}.mission-body #taskInfo{display:none}#mission .mission-body{padding:.5em .7em}.avatar{width:auto}.life i{font-size:1em}#vitals .telemetry{width:23vw}#ammo{width:32vw}.counter .itemShape{width:12vw}#guard #ultimateDial{width:14vw}#ultimateCounter{font-size:1em}#ultimateTime{max-width:26vw;overflow:hidden;text-overflow:ellipsis}}
+@media(max-height:530px) and (orientation:landscape){#guard #ultimateDial{width:4.2em}#ultimateTime{font-size:8px}#mission{max-width:31vw}#radar{width:clamp(68px,18vh,98px)}#vitals .avatar{width:3.7em;height:3.7em}#vitals .telemetry{width:10em}#ammo{width:12em}}
+@media(prefers-reduced-motion:reduce){#guard #ultimateDial:before,#guard #ultimateDial:after{animation:none}}
+
+#guard.ready #ultimateDial,#touchUI #ultimateBtn.ready{--signal:var(--amber);border-color:var(--amber);box-shadow:0 0 23px #ffb24c99}
+#guard.ready #ultimateTime,#guard.ready #ultimateCounter{color:var(--amber)}
+#touchUI #ultimateBtn:not(.ready){color:#bcd8da;background:#062630db}

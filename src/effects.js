@@ -123,12 +123,19 @@ export function createEffects(THREE, scene) {
   const addBeam = pool(6, () => ({
     center: new THREE.Vector3(), rotation: new THREE.Quaternion()
   }), drawBeam, beamGlow, beamCore);
-  const colors = [new THREE.Color(0x3bd6ff), new THREE.Color(0xff731d), new THREE.Color(0xb65aff), new THREE.Color(0x499fff)];
+  const beamStyles = [
+    {color:new THREE.Color(0x3bd6ff), life:.082, width:1},
+    {color:new THREE.Color(0xff731d), life:.168, width:3.3},
+    {color:new THREE.Color(0xb65aff), life:.192, width:1.9},
+    {color:new THREE.Color(0x499fff), life:.11, width:1.04},
+    null, // The energy blade has its own sweep effect.
+    {color:new THREE.Color(0x63ffc5), life:.11, width:1.25}
+  ];
 
   function drawBeam(entry, t) {
     const fade = (1 - t) ** 3;
     const width = entry.width * (1 - t * .52);
-    const color = colors[entry.slot];
+    const {color} = entry.style;
     place(beamGlow, entry.index, entry.center, entry.rotation, .032 * width, entry.length,
       color.r*.22*fade, color.g*.22*fade, color.b*.22*fade);
     place(beamCore, entry.index, entry.center, entry.rotation, .011 * width, entry.length,
@@ -138,9 +145,11 @@ export function createEffects(THREE, scene) {
   function beam(start, end,slot=0) {
     const length = direction.subVectors(end, start).length();
     if (length < .01) return;
-    const entry = addBeam([.082,.168,.192,.11][slot]);
-    entry.slot=slot;
-    entry.width=[1,3.3,1.9,1.04][slot];
+    const style = beamStyles[slot];
+    if (!style) return;
+    const entry = addBeam(style.life);
+    entry.style=style;
+    entry.width=style.width;
     entry.center.addVectors(start, end).multiplyScalar(.5);
     entry.rotation.setFromUnitVectors(up, direction.multiplyScalar(1 / length));
     entry.length = length;

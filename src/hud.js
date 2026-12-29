@@ -13,7 +13,7 @@ function createHUD(THREE, COVER) {
   const names = ['能量弹幕', '冲击波', '核心暴走'];
   ui.itemKeys.innerHTML=gear.map((item,i)=>`<i>${i+1}</i>`).join('');
   let previousSlot=-1;
-  const heightOffsets = {walker:2.53, brute:4.2, flyer:.85, seeker:.69,crab:1.75,medusa:1.16,manta:1.05};
+  const heightOffsets = {walker:2.53, brute:4.2, flyer:.85, seeker:.69,crab:1.75,medusa:1.16,manta:1.05,wasp:1.06,warden:2.12,eel:1.23};
   let width, height, scale;
 
   function resize() {
@@ -47,7 +47,7 @@ function createHUD(THREE, COVER) {
     fill('taskFill', mission.progress);
     const time = Math.floor(player.elapsed);
     text('missionClock', `${pad(Math.floor(time/60))}:${pad(time%60)}`);
-    const active = player.shield > 0, waiting = !active && player.cooldown > 0;
+    const charge = unit(player.ultimate/100), ready = charge===1, active = player.ultimateTime>0;
     text('hp', Math.ceil(player.health));
     fill('hpFill', player.health / 100);
     if (previousSlot!==player.slot) {
@@ -60,16 +60,16 @@ function createHUD(THREE, COVER) {
     }
     text('battery',item.capacity ? pad(player.ammo) : '∞');
     fill('batteryFill',item.capacity ? player.ammo / item.capacity : 1-player.swingTime/(player.swingDuration||1));
-    const shieldLabel = active ? `护盾 ${player.shield.toFixed(1)} 秒` : waiting ? '充能中' : '护盾就绪';
-    text('shieldTime', shieldLabel);
-    text('shieldCounter',waiting ? Math.ceil(player.cooldown) : '');
-    const remaining = active ? player.shield/4 : 1-player.cooldown/16;
-    ui.shieldFill.style.setProperty('--arc',`${unit(remaining)*360}deg`);
+    text('ultimateTime', item.ultimate + (ready ? ' · 就绪' : ''));
+    text('ultimateCounter', ready ? 'MAX' : Math.floor(charge*100)+'%');
+    ui.ultimateFill.style.setProperty('--arc',charge*360+'deg');
+    ui.ultimateDial.setAttribute('aria-valuenow',Math.floor(charge*100));
+    ui.ultimateBtn.classList.toggle('ready',ready);
     ui.damage.style.opacity = Math.max(player.hurt, unit((26 - player.health)/45)).toFixed(2);
     ui.ammo.classList.toggle('low',!!item.capacity && player.ammo <= Math.ceil(item.capacity/6));
     ui.vitals.classList.toggle('low', player.health <= 30);
-    ui.guard.classList.toggle('waiting', waiting);
-    panel.classList.toggle('shield-up', active);
+    ui.guard.classList.toggle('ready', ready);
+    panel.classList.toggle('overdrive', active);
     panel.classList.toggle('touch', Boolean(state.touch));
     ui.bossPanel.hidden = !boss;
     if (boss) {
@@ -101,7 +101,7 @@ function createHUD(THREE, COVER) {
     map.clip();
 
     // Map unit positions into local camera space. The player always faces up.
-    const zoom = 2.45;
+    const zoom = 2.05;
     map.save();
     const sweepAngle=(player.elapsed*.72%1)*tau;
     const gradient=map.createConicGradient(sweepAngle,0,0);
@@ -115,7 +115,7 @@ function createHUD(THREE, COVER) {
     map.translate(-player.pos.x,-player.pos.z);
     map.lineWidth = .5;
     map.strokeStyle = '#81cddf99';
-    map.strokeRect(-18,-24,36,46);
+    map.strokeRect(DECK.minX,DECK.minZ,DECK.width,DECK.depth);
     map.fillStyle = '#c6ebf05c';
     for (const [x,z,w,d] of COVER) map.fillRect(x - w/2, z - d/2, w, d);
     map.restore();

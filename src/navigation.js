@@ -1,4 +1,5 @@
-export function createNavigation(THREE, COVER) {
+export function createNavigation(THREE, COVER, bounds) {
+  const deck={minX:bounds.minX+.35,maxX:bounds.maxX-.35,minZ:bounds.minZ+.45,maxZ:bounds.maxZ-.45};
   const boxes = COVER.map(([x, z, width, depth, height]) => new THREE.Box3(
     new THREE.Vector3(x - width / 2, 0, z - depth / 2),
     new THREE.Vector3(x + width / 2, height, z + depth / 2),
@@ -45,8 +46,8 @@ export function createNavigation(THREE, COVER) {
 
   // A circular body slides along faces and around the rounded contact arcs.
   function resolve(p, radius) {
-    p.x = clamp(p.x, -17.65 + radius, 17.65 - radius);
-    p.z = clamp(p.z, -23.55 + radius, 21.55 - radius);
+    p.x = clamp(p.x, deck.minX + radius, deck.maxX - radius);
+    p.z = clamp(p.z, deck.minZ + radius, deck.maxZ - radius);
     for (const { min, max } of boxes) {
       const dx = p.x - clamp(p.x, min.x, max.x);
       const dz = p.z - clamp(p.z, min.z, max.z);
@@ -172,7 +173,8 @@ export function createNavigation(THREE, COVER) {
       const span=i ? (lo+hi)*.5 : length;
       end.x=p.x+span*dx;
       end.z=p.z+span*dz;
-      if(Math.abs(end.x)>17.65-radius || Math.abs(end.z+1)>22.55-radius || !passable(p,end,radius)) hi=span;
+      if(end.x>deck.maxX-radius || end.z>deck.maxZ-radius ||
+        end.x<deck.minX+radius || end.z<deck.minZ+radius || !passable(p,end,radius)) hi=span;
       else if(!i) return span;
       else lo=span;
     }

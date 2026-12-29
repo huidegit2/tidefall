@@ -258,11 +258,6 @@ export function createSound() {
         sound('noise', 530 * pitch, 130, .149, .225);
         sound('noise', 2610 * pitch, 1280, .118, .07, .023);
         break;
-      case 'shield':
-        sound('noise', 350, 1930, .72, .215, 0, .088);
-        sound('sine', 123, 493, .72, .15, 0, .074);
-        chord([246.94, 369.99, 493.88], .071, .91, .055);
-        break;
       case 'reload':
         sound('noise', 1740, 410, .194, .28);
         sound('triangle', 153, 418, .64, .095, .18, .18);

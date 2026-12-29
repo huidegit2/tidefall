@@ -54,7 +54,7 @@ function createArena() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.055,380);
   camera.rotation.order = 'YXZ';
-  const nav = createNavigation(THREE,COVER);
+  const nav = createNavigation(THREE,COVER,DECK);
   const platform = createPlatform(THREE,mergeGeometries,scene);
   const atmosphere = createAtmosphere(THREE,scene,camera,sky);
   const sectors = createSectors(THREE,mergeGeometries,scene,platform.metal,atmosphere.sky.material.uniforms.field);
@@ -101,6 +101,7 @@ function cue(text,seconds=2) {
 async function deploy(save) {
   if (status==='loading' || status==='active') return;
   status='loading';
+  lobby.leave();
   stopSpeech();
   closeDialogs();
   sound.unlock();
@@ -120,7 +121,6 @@ async function deploy(save) {
   await Promise.all([sky.decode(),nextPaint()]);
   await nextPaint();
   $('titleStage').hidden = true;
-  if (!arena) arena = createArena();
   arena.resize();
   for (const key of ['elapsed','kills','score','shots','hits']) player[key] = save?.[key] ?? 0;
   player.walk = player.foot = lastX = lastY = 0;
@@ -141,6 +141,7 @@ async function deploy(save) {
 function pauseGame() {
   if (status!=='active') return;
   status='paused';
+  player.inspectTime=0;
   syncSpeech();
   $('chapter').classList.add('suspended');
   controls.release();
@@ -174,7 +175,7 @@ function returnToTitle() {
   $('titleStage').hidden=false;
   $('curtain').hidden=true;
   sound.mode('menu');
-  storm.resize();
+  lobby.resize();
   refreshTitle();
 }
 
@@ -193,7 +194,7 @@ function finishGame(won) {
   $('finishScreen').style.setProperty('--ending',`url(${homeArt})`);
   $('resultLabel').textContent = won ? '尾声　/　归航' : `战区 ${fmt(zone+1)}　·　${campaign[zone].name}`;
   $('resultTitle').textContent = won ? '平台已夺回' : '机体失去响应';
-  $('resultMessage').textContent = won ? '十二个人，一个都没少。诺亚在救援船的栏杆上敲了三短一长。艾琳伸手抱住他。海风里，已经熄灭的泰坦胸口，最后亮了一下。' : `从「${task.title}」重新部署。护盾可以抵消四秒内的伤害。`;
+  $('resultMessage').textContent = won ? '十二个人，一个都没少。诺亚在救援船的栏杆上敲了三短一长。艾琳伸手抱住他。海风里，已经熄灭的泰坦胸口，最后亮了一下。' : `从「${task.title}」重新部署。命中与击破会积累武器大招。`;
   $('retryBtn').textContent = won ? '再来一局' : '重试当前目标';
   const record = 'tidefall.best.v1';
   const best = Math.max(Number(readData(record))||0,won ? player.score : 0);
@@ -216,20 +217,15 @@ function jump() {
   player.vy=6.5;
   sound.effect('jump');
 }
-function useShield() {
-  if (status!=='active' || player.cooldown>0) return;
-  player.shield=4;
-  player.cooldown=16;
-  sound.effect('shield');
-}
 const reloadDuration = () => gear[player.slot].charge*(zone>=4 ? .73 : 1);
 function reload() {
   if (status!=='active' || player.ammo>=gear[player.slot].capacity || player.reload>0 || player.drawTime>0) return;
+  player.inspectTime=0;
   player.reload=reloadDuration();
   sound.effect('reload');
 }
 function hurt(damage) {
-  if (player.shield>0 || player.immune>0 || player.health<=0) return;
+  if (player.immune>0 || player.health<=0) return;
   player.health=Math.max(0,player.health-damage);
   player.hurt=1;
   player.immune=.31;
@@ -238,7 +234,7 @@ function hurt(damage) {
 }
 function movePlayer(dt,input) {
   const p=player;
-  for (const field of ['shield','cooldown','immune','regen','shotTimer','droneTimer']) p[field]=Math.max(0,(p[field]||0)-dt);
+  for (const field of ['immune','regen','shotTimer','droneTimer']) p[field]=Math.max(0,(p[field]||0)-dt);
   if (p.regen<=0) p.health=Math.min(100,p.health+dt*8);
   p.hit=Math.max(0,p.hit-dt*5.8);
   p.hurt=Math.max(0,p.hurt-dt*2.7);
@@ -254,6 +250,8 @@ function movePlayer(dt,input) {
   p.pitch=clamp(p.pitch+input.tilt*turnSpeed*.77,-1.38,1.38);
   const len=Math.hypot(input.x,input.z);
   p.sprinting=!!input.sprint && len>.2 && p.aim<.35 && !input.fire;
+  p.inspectTime=input.fire || input.aim || p.sprinting ? 0 : Math.max(0,p.inspectTime-dt);
+  p.ultimateTime=Math.max(0,(p.ultimateTime||0)-dt);
   p.moving=lerp(p.moving, Math.min(1,len),1-Math.exp(-12*dt));
   const stride=dt*(p.sprinting ? 8.65 : 5.55-p.aim*2.4)/Math.max(len,1);
   const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
@@ -286,6 +284,8 @@ function updateWeapon(dt) {
     yaw:p.yaw,pitch:p.pitch,zone,lightning:arena.atmosphere.lightning,
     slot:p.slot,capacity:gear[p.slot].capacity,draw:Math.sin(Math.PI*p.drawTime/equipTime),combo:p.combo,
     swing:p.swingTime ? 1-p.swingTime/p.swingDuration : 0,
+    inspect:p.inspectTime ? 1-p.inspectTime/inspectDuration : 0,
+    ultimate:p.ultimateTime||0, ultimateCharge:p.ultimate||0,
     aim:p.aim,reload:p.reload ? 1-p.reload/reloadDuration() : 0,recoil:p.recoil,ammo:p.ammo,lookX:lastX,lookY:lastY});
 }
 
@@ -314,7 +314,7 @@ function renderGame(dt) {
   const charging = player.reload ? '正在更换电池' : low && !touch ? 'R　更换电池' : '';
   let guidance='';
   if (time<7) guidance=touch ? '左侧移动　右侧滑动转向　按住准星攻击' : 'WASD　移动　　左键　攻击　　右键　瞄准';
-  else if (time<14) guidance=touch ? '轻触切换轮换武器　护盾可抵消伤害' : '1 – 5　切换武器　　Q　护盾　　H　操作指南';
+  else if (time<14) guidance=touch ? '轻触切换轮换武器　满能量时点按大招' : '1 – 6　切换武器　　K　检视　　E　大招';
   hud.render({camera,player,enemies,mission,boss,notice,warning,guidance,charging,item,upgrade:zone ? campaign[zone].perk : '',touch,aimTarget:traceShot()[0]?.enemy});
 }
 

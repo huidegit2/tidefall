@@ -28,14 +28,14 @@ assets={
  **{f'SECTOR{i}':uri('image/webp',D/f'generated/sector-{i}.webp') for i in range(6)},
 }
 modules=''
-for name in ('storm','sound','platform','sectors','robots','gauntlet','atmosphere','lighting','effects','objectives','navigation','threats'):
+for name in ('sound','platform','sectors','robots','gauntlet','atmosphere','lighting','effects','objectives','navigation','threats'):
     if not (D/(name+'.js')).exists() and 'menu' in sys.argv: continue
     module=read(name+'.js')
     exports=re.findall('^export (?:function|const) (\\w+)',module,re.M)
     assert exports,name
     modules += '\n// '+name+'\nconst {'+', '.join(exports)+'} = (() => {\n'+module.replace('export ','')+'\nreturn {'+', '.join(exports)+'};\n})();\n'
 script=modules+'\n'+read('menu.js')+'\n'
-for name in ('raid','story','loadout','engine','battle','hud','input'):
+for name in ('raid','story','loadout','engine','battle','hud','input','lobby'):
     if (D/(name+'.js')).exists():script+=read(name+'.js')+'\n'
 script += '\nboot().catch(reportError);\n'
 (D/'check.mjs').write_text(script,encoding='utf-8')

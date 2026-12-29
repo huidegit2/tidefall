@@ -1,5 +1,5 @@
-﻿// The deck and its collision geometry stay in platform.js. These vessels and
-// superstructures sit beyond the deck rim or clear its ten-metre flight lane.
+﻿// The deck and its collision geometry stay in platform.js. Solid scenery
+// sits beyond the deck rim or clear of its ten-metre flight lane.
 export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
   const tau = Math.PI * 2;
   const halfPi = Math.PI / 2;
@@ -11,6 +11,7 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
   const lamps = new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false});
   const cube = new THREE.BoxGeometry();
   const shaft = new THREE.CylinderGeometry(1, 1, 1, 20);
+  const fineShaft = new THREE.CylinderGeometry(1, 1, 1, 32);
   const fastener = new THREE.CylinderGeometry(1,1,1,6);
   const direction = new THREE.Vector3(0, 1, 0);
   const transform = new THREE.Object3D();
@@ -73,6 +74,9 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
   function drum(color, x, y, z, radius, length, rotation) {
     add(shaft, color, [x,y,z], [radius,length,radius], rotation);
   }
+  function fineDrum(color, x, y, z, radius, length, rotation) {
+    add(fineShaft, color, [x,y,z], [radius,length,radius], rotation);
+  }
   function link(color, start, end, radius, round = false) {
     const first = new THREE.Vector3(...start);
     const last = new THREE.Vector3(...end);
@@ -82,8 +86,8 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
     const diameter = round ? radius : radius * 2;
     add(round ? shaft : cube, color, first.lerp(last,.5).toArray(), [diameter,length,diameter], angle);
   }
-  function ring(color, x, y, z, radius, width, rotation = [0,0,0], arc = tau) {
-    const geo = new THREE.TorusGeometry(radius, width, 6, Math.max(10, Math.round(56 * arc / tau)), arc);
+  function ring(color, x, y, z, radius, width, rotation = [0,0,0], arc = tau, tubeSegments = 6) {
+    const geo = new THREE.TorusGeometry(radius, width, tubeSegments, Math.max(10, Math.round(56 * arc / tau)), arc);
     add(geo, color, [x,y,z], [1,1,1], rotation);
     geo.dispose();
   }
@@ -156,19 +160,49 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
     for(const dx of [-.42,0,.42])box(steel,x+dx,y,z+.53,.024,length,.024);
   }
 
+  // Sector name, north rail position, panel height and paint.
+  const wayfinding = [
+    ['LANDING',-7.2,4.05,'#ecc27e'],
+    ['FREIGHT',7.2,4.15,'#f4a652'],
+    ['COOLANT',-8.2,5.55,'#79d6c8'],
+    ['ARRAY',8.2,4.7,'#99bcf5'],
+    ['TURBINE',0,4.22,'#f4c96b'],
+    ['REACTOR',-9.6,4.35,'#f69967'],
+  ];
+
   // A common stencilling sheet keeps all painted identifiers in a single
   // draw, including the small inspection plates on the moving cargo hook.
   const decals = ['02','03','04','05','06','08','12','20','31','45','59','67',
-    'COOLANT','400 V','AIR','ISOLATE','SAFE LOAD','RESCUE','KEEP CLEAR','HV'];
+    'COOLANT','400 V','AIR','ISOLATE','SAFE LOAD','RESCUE','KEEP CLEAR','HV',
+    '01','NORTH_ARROW',...wayfinding.map(([name])=>'BAY '+name)];
+  const rows = Math.ceil(decals.length/4);
   const sheet = document.createElement('canvas');
   sheet.width = 1024;
-  sheet.height = 640;
+  sheet.height = 128*rows;
   const ink = sheet.getContext('2d');
-  ink.font = '900 114px Arial';
   ink.textAlign = 'center';
   ink.fillStyle = '#fff';
   decals.forEach((id,i)=>{
     const x=256*(i%4), y=128*Math.floor(i/4);
+    if (id==='NORTH_ARROW') {
+      for (const h of [25,59]) {
+        ink.beginPath();
+        ink.moveTo(x+46,y+h+29);
+        ink.lineTo(x+128,y+h);
+        ink.lineTo(x+210,y+h+29);
+        ink.lineTo(x+210,y+h+45);
+        ink.lineTo(x+128,y+h+16);
+        ink.lineTo(x+46,y+h+45);
+        ink.closePath();
+        ink.fill();
+      }
+      return;
+    }
+    if (id.startsWith('BAY ')) {
+      ink.font='900 66px Arial';
+      ink.fillText(id.slice(4),x+128,y+87,232);
+      return;
+    }
     ink.font=id.length>3?'900 32px Arial':id.length>2?'900 58px Arial':'900 102px Arial';
     ink.fillText(id,x+128,y+(id.length>3?77:102),id.length>3?236:189);
     if(id.length<=2)for (const offset of [19,219]) for (let j=0;j<3;j++) ink.fillRect(x+offset,y+43+16*j,18,9);
@@ -176,13 +210,14 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
     ink.fillText(id.length<=2?'TDF / OFFSHORE SERVICES':'TDF / AUTHORIZED PERSONNEL',x+128,y+121);
   });
   ink.globalCompositeOperation='destination-out';
-  for (let k=0;k<6500;k++) ink.fillRect((k*31.147)%1024,(k*k*.29767)%640,1+k%4,1);
+  for (let k=0;k<1300*rows;k++) ink.fillRect((k*31.147)%sheet.width,(k*k*.29767)%sheet.height,1+k%4,1);
   const labels = new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(sheet),alphaTest:.33,vertexColors:true,roughness:.74});
-  function stencil(id,paint,x,y,z,width,rotation=0) {
+  function stencil(id,paint,x,y,z,width,rotation=0,flat=false) {
     const i=decals.indexOf(id);
-    const rect=new THREE.PlaneGeometry(width,width*.5);
+    const rect=new THREE.PlaneGeometry(width,flat ? width : width*.5);
     const uv=rect.attributes.uv;
-    for(let k=0;k<4;k++) uv.setXY(k,(i%4+uv.getX(k))/4,(4-Math.floor(i/4)+uv.getY(k))/5);
+    for(let k=0;k<4;k++) uv.setXY(k,(i%4+uv.getX(k))/4,(rows-1-Math.floor(i/4)+uv.getY(k))/rows);
+    if(flat) rect.rotateX(-halfPi);
     rect.rotateY(rotation).translate(x,y,z);
     const colors=new Float32Array(12);
     tint.set(paint);
@@ -190,6 +225,47 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
     rect.setAttribute('color',new THREE.BufferAttribute(colors,3));
     if(!batches.has(labels)) batches.set(labels,[]);
     batches.get(labels).push(rect);
+  }
+
+  // Fixed north bearings. All solid parts stay beyond the rail, and the
+  // paint shares the first static batch with the local superstructure.
+  function addWayfinding(index) {
+    const [name,x,y,paint]=wayfinding[index];
+    const z=-24.35;
+    for (const s of sides) {
+      const post=x+s*2.45;
+      box(iron,post,y*.5,z-.11,.19,y,.23);
+      box(steel,post,.13,z-.11,.38,.42,.38);
+      link(steel,[post,y-1.72,z-.1],[post-s*.92,y-.67,z-.1],.078);
+      box(paint,post,y-1.43,z-.11,.21,.35,.25);
+      for (const depth of [7.1,-9.2]) {
+        stencil('NORTH_ARROW',paint,s*4.25,.009,depth,1.85,0,true);
+      }
+    }
+    box(dark,x,y,z,5.92,1.64,.23);
+    box(steel,x,y+.85,z,6.04,.1,.49);
+    box(paint,x-2.12,y,z+.13,1.43,1.41,.05);
+    box(paint,x+.77,y-.59,z+.13,4.02,.1,.05);
+    stencil('0'+(index+1),dark,x-2.12,y,z+.17,1.73);
+    stencil('BAY '+name,ivory,x+.77,y+.06,z+.14,4.16);
+  }
+
+  function landing(root) {
+    // A striped windsock over the western post breaks up the crane skyline.
+    const [,cx,y]=wayfinding[0];
+    const x=cx-2.45, h=y+3.1, z=-24.9;
+    drum(steel,x,y+1.55,z,.091,3.6);
+    box(iron,x,y+.84,z+.26,.42,.2,.76);
+    drum(orange,x,h,z,.16,.49);
+    for (const s of sides) link(iron,[x,h,z],[x-.81,h+s*.49,z],.034);
+    const tilt=.18;
+    for(let i=0;i<5;i++) {
+      const r=.53-.061*i, t=(i+.5)*.77;
+      const band=new THREE.CylinderGeometry(r-.061,r,.77,16,1,true);
+      add(band,i%2?ivory:orange,[x-.81-t*Math.cos(tilt),h-t*Math.sin(tilt),z],[1,1,1],[0,0,halfPi+tilt]);
+      band.dispose();
+    }
+    finish(root);
   }
 
   function freighter() {
@@ -433,13 +509,25 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
 
   function cooling(root) {
     const vents = [];
+    // A dial above the return-line sign reads against the pipe bridge.
+    const [,gx,signY]=wayfinding[2], gy=signY+2.22;
+    drum(teal,gx,signY+1,-24.6,.33,1.18);
+    fineDrum(iron,gx,gy,-24.58,1.38,.56,[halfPi,0,0]);
+    fineDrum(ivory,gx,gy,-24.29,1.21,.08,[halfPi,0,0]);
+    ring(steel,gx,gy,-24.27,1.29,.095,[0,0,0],tau,10);
+    for(let i=-5;i<=5;i++) {
+      const a=i*.42;
+      box(i>3?orange:iron,gx+.99*Math.sin(a),gy+.99*Math.cos(a),-24.23,.091,.24,.05,[0,0,-a]);
+    }
+    link(dark,[gx-.16,gy-.23,-24.17],[gx+.53,gy+.74,-24.17],.066);
+    drum(teal,gx,gy,-24.16,.16,.13,[halfPi,0,0]);
     function tank(x,z,h,r) {
       drum(iron,x,-.45,z,r+1.23,2.5);
-      drum(ivory,x,h/2,z,r,h);
+      fineDrum(ivory,x,h/2,z,r,h);
       for (const y of [1.1,h*.34,h*.73,h-.48]) drum(iron,x,y,z,r+.1,.24);
       drum(teal,x,h*.69,z,r+.085,h*.18);
       drum(ice,x,h*.78,z,r+.13,.11);
-      drum(steel,x,h,z,r+.27,.51);
+      fineDrum(steel,x,h,z,r+.27,.51);
       const crown=new THREE.LatheGeometry([
         new THREE.Vector2(r-.1,0),new THREE.Vector2(r-.12,.2),
         new THREE.Vector2(r*.91,.44),new THREE.Vector2(r*.71,.66),
@@ -1054,14 +1142,15 @@ export function createSectors(THREE, mergeGeometries, scene, metal, weather) {
     {sky:'#c2d3e1',ground:'#425062',ambient:.63,sun:'#d0efff',power:2.75,rim:'#ffbd91',bounce:.45,near:6,far:71,env:.38},
     {sky:'#ffd7b9',ground:'#66444a',ambient:.65,sun:'#ff985d',power:4.32,rim:'#a7d3ff',bounce:.68,near:10,far:111,env:.52},
   ];
-  const builders = [null,terminal,cooling,radar,hangar,reactor];
+  const builders = [landing,terminal,cooling,radar,hangar,reactor];
   let active;
   function set(index) {
     if (!Number.isInteger(index) || index<0 || index>=builders.length) return;
     let next=cache.get(index);
     if (!next) {
       const group = new THREE.Group();
-      const animate=builders[index]?.(group);
+      addWayfinding(index);
+      const animate=builders[index](group);
       next = {group,animate};
       cache.set(index,next);
     }

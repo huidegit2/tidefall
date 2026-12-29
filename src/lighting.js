@@ -18,7 +18,13 @@ function captureDock(THREE, renderer, scene, atmosphere, deck) {
   // Soft light from gaps in the cloud cover and the dockside work lamps.
   const panel = new THREE.PlaneGeometry(1,1);
   const diffusers = [];
-  for (const [x,y,z,w,h,c,e] of [[-16,26,-18,21,6,0xffebc9,4.8],[16,11,8,4,16,0xb1e5ff,2.5],[-17,6,16,10,1,0xff8945,2.4]]) {
+  for (const [x,y,z,w,h,c,e] of [
+    [-16,26,-18,21,6,0xffebc9,4.8],
+    [16,11,8,4,16,0xb1e5ff,2.5],
+    [-17,6,16,10,1,0xff8945,2.4],
+    [4,31,6,19,3.6,0xd7f3ff,2.15],
+    [27,18,-13,3.2,12,0xa8d8ff,1.65],
+  ]) {
     const diffuser = new THREE.MeshBasicMaterial({color:c});
     diffuser.color.multiplyScalar(e);
     diffusers.push(diffuser);
@@ -226,17 +232,17 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
   const key = scene.children.find(o=>o.isDirectionalLight);
   key.castShadow=true;
   const {shadow} = key;
-  Object.assign(shadow.camera,{left:-32,right:32,top:29,bottom:-27,near:.5,far:112});
+  Object.assign(shadow.camera,{left:-34,right:34,top:31,bottom:-30,near:.5,far:104});
   shadow.camera.updateProjectionMatrix();
   shadow.bias=-.00007;
   shadow.normalBias=.012;
+  shadow.radius=3.25;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
   const coreLight = new THREE.PointLight(0xff621b,0,8,2);
   const pulseLight = new THREE.PointLight(0x6deaff,0,5,2);
   scene.add(coreLight,pulseLight);
-  const shieldTint=new THREE.Color(0x4dceff);
   const emitterTint=new THREE.Color();
   let nextShadow=0, shadowInterval=0, lastZone=-1, lastSlot=-1;
   function resize(quality,limited) {
@@ -284,11 +290,11 @@ export function createLighting(THREE,renderer,scene,camera,platform,atmosphere,w
       emitterTint.set(gear[player.slot].color);
       lastSlot=player.slot;
     }
-    const shield=player.shield>0 ? 1.6 : 0;
+    const overdrive=Math.min(1,player.ultimateTime*2)*2.8;
     const sweep=player.swingTime>0 ? Math.sin(Math.PI*player.swingTime/player.swingDuration) : 0;
     pulseLight.position.set(.29,-.22,-1.28).applyQuaternion(camera.quaternion).add(camera.position);
-    pulseLight.intensity=player.recoil**2*8.5 + 3.2*sweep + shield;
-    pulseLight.color.copy(emitterTint).lerp(shieldTint,shield/Math.max(.001,pulseLight.intensity));
+    pulseLight.intensity=player.recoil**2*8.5 + 3.2*sweep + overdrive;
+    pulseLight.color.copy(emitterTint);
     if (force || time>=nextShadow || nextShadow-time>shadowInterval) {
       renderer.shadowMap.needsUpdate=true;
       nextShadow=time+shadowInterval;

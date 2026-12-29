@@ -7,6 +7,9 @@ const bodies={
   crab:{name:'潮钳',hp:152,speed:3.45,reach:6.8,radius:.88,core:[.82,.65,.29],hull:[1.29,.66,.91,.72],damage:12,rate:3.6,reward:160,delay:.91},
   medusa:{name:'灯母',hp:118,speed:2.65,reach:12,radius:.85,core:[0,.45,.29],hull:[.84,1.04,.74,-.33],damage:10,rate:4.7,reward:190,altitude:4.23,delay:.94},
   manta:{name:'掠海鳐',hp:132,speed:5.1,reach:10,radius:1.13,core:[0,.75,.33],hull:[1.94,.48,.82,.015],damage:7,rate:3.52,reward:175,altitude:4.05,delay:.84},
+  wasp:{name:'刺蜂',hp:94,speed:5.1,reach:9,radius:.76,core:[0,.52,.25],hull:[1.06,.46,.66,0],damage:5,rate:3.3,reward:155,altitude:3.4,delay:.78},
+  warden:{name:'港卫',hp:318,speed:1.97,reach:12,radius:.92,core:[.92,.56,.3],hull:[1.02,.87,.79,.87],damage:14,rate:4.45,reward:275,delay:1.02},
+  eel:{name:'电鳗',hp:105,speed:3.84,reach:6,radius:.55,core:[.62,.44,.22],hull:[.55,.6,.57,.18],damage:10,rate:3.3,reward:165,altitude:1.15,delay:.74},
   brute:{hp:476,speed:1.65,reach:9,radius:1.08,core:[2.22,.82,.5],hull:[1.53,1.9,.88,1.9],damage:13,rate:3.9,reward:350},
   boss:{hp:bossHealth,speed:0,reach:65,radius:3.8,core:[5.55,2.05,1.17],hull:[4.09,4.67,1.9,4.67],damage:10,rate:2.8,reward:4800}
 };
@@ -82,7 +85,7 @@ function traceShot() {
   return results;
 }
 
-function strike(enemy,damage,crit,primary) {
+function strike(enemy,damage,crit,primary,charge=true) {
   if (enemy.hp<=0) return;
   if (enemy.protected) {
     enemy.flash=.7;
@@ -93,6 +96,7 @@ function strike(enemy,damage,crit,primary) {
   enemy.hp=Math.max(floor,enemy.hp-damage);
   enemy.flash=.92;
   if (primary) {
+    player.ultimate=Math.min(100,(player.ultimate||0)+(crit ? 5 : 2));
     player.hit=1;
     player.crit=crit;
     player.kill=enemy.hp<=0;
@@ -103,6 +107,7 @@ function strike(enemy,damage,crit,primary) {
   if (enemy!==boss) encounter.defeated++;
   player.score+=enemy.type.reward + (crit ? 50 : 0);
   player.kills++;
+  if (charge) player.ultimate=Math.min(100,player.ultimate+8);
   player.health=Math.min(100,player.health+(enemy.kind==='brute'?12:3));
   arena.effects.burst(enemy.core,enemy===boss ? 2.6 : enemy.kind==='brute' ? 1.7 : 1);
   sound.effect(enemy===boss ? 'blast' : 'kill');
@@ -177,6 +182,67 @@ function novaBurst(center,first) {
     strike(e,Math.round(143-19*d),false,false);
   }
 }
+function muzzlePoint() {
+  const {weapon,camera}=arena;
+  updateWeapon(0);
+  tip.set(weapon.muzzle.x*2-1,1-weapon.muzzle.y*2,.1).unproject(camera);
+  return tip.sub(camera.position).normalize().multiplyScalar(.63).add(camera.position);
+}
+
+function activateUltimate() {
+  if (status!=='active' || sceneLeft || encounter.cleared || player.ultimate<100 || player.reload || player.drawTime || player.swingTime) return;
+  const {camera,effects,nav}=arena;
+  const slot=player.slot, item=gear[slot];
+  camera.getWorldDirection(direction);
+  const eye=camera.position;
+  const visible=enemies.filter(e=>e.hp>0 && !e.protected && nav.clear(eye,e.core));
+  const alignment=e=>arcDelta.subVectors(e.core,eye).normalize().dot(direction);
+  visible.sort((a,b)=>alignment(b)-alignment(a));
+  let targets=visible.slice(0,5), center;
+  if (slot===1) {
+    const hit=traceShot()[0];
+    center=eye.clone().addScaledVector(direction,Math.max(0,(hit?.t ?? nav.obstacle(eye,direction,16))-.05));
+    targets=visible.filter(e=>e.core.distanceTo(center)<8.2 && nav.clear(center,e.core));
+  } else if (slot===2) {
+    // A wide piercing beam follows the sight line up to the first wall.
+    shotRay.set(eye,direction);
+    center=shotRay.at(nav.obstacle(eye,direction,72),new Vec());
+    targets=visible.filter(e=>alignment(e)>0 && shotRay.distanceToPoint(e.core)<3.6+e.type.radius);
+  } else if (slot===3) {
+    targets=[];
+    let origin=eye;
+    while(visible.length && targets.length<7) {
+      visible.sort((a,b)=>a.core.distanceToSquared(origin)-b.core.distanceToSquared(origin));
+      const i=visible.findIndex(e=>nav.clear(origin,e.core));
+      if(i<0) break;
+      const next=visible.splice(i,1)[0];
+      targets.push(next);
+      origin=next.core;
+    }
+  } else if (slot===4) {
+    targets=visible.filter(e=>e.core.distanceTo(eye)<7.5+e.type.radius && alignment(e)>.12);
+  } else if (slot===5) targets=visible.slice(0,6);
+  if (!targets.length) { cue(slot===4 ? '靠近目标，面向敌群' : '未锁定目标 · 能量保留',1.2); return; }
+  player.ultimate=player.inspectTime=0;
+  player.ultimateTime=2.8;
+  player.recoil=1;
+  const origin=muzzlePoint();
+  cue('大招　·　'+item.ultimate,2.1);
+  sound.effect(slot===3 ? 'arc' : slot===4 ? 'swing' : 'novaHit');
+  if (slot===1) { effects.beam(origin,center,slot); effects.burst(center,3.35); }
+  if (slot===2) effects.beam(origin,center,slot);
+  if (slot===4) { player.swingDuration=player.swingTime=.56; player.combo=1-player.combo; }
+  if (slot===5) player.health=Math.min(100,player.health+25);
+  let previous=origin;
+  for (const e of targets) {
+    if (slot===3 || slot===4) effects.arc(previous,e.core);
+    else if (slot!==1) effects.beam(origin,e.core,slot);
+    previous=e.core;
+    effects.impact(e.core,true);
+    const damage=[235,520,410,195,470,205][slot];
+    strike(e,e===boss ? damage*3 : damage,true,false,false);
+  }
+}
 function firePulse() {
   const item=gear[player.slot];
   if (item.capacity && player.ammo<=0) {reload(); return;}
@@ -194,9 +260,7 @@ function firePulse() {
   if (player.slot===3) player.arcCount++;
   const {weapon,camera,effects,nav}=arena;
   const hits=traceShot();
-  updateWeapon(0);
-  tip.set(weapon.muzzle.x*2-1,1-weapon.muzzle.y*2,.1).unproject(camera);
-  tip.sub(camera.position).normalize().multiplyScalar(.63).add(camera.position);
+  muzzlePoint();
   const distance=nav.obstacle(camera.position,direction,55);
   const maxTargets=player.slot===2 ? 5 : zone>=1 && player.slot!==1 ? 2 : 1;
   const blocked=hits.findIndex(hit=>hit.enemy.protected);
@@ -240,7 +304,7 @@ function droneShot() {
 }
 
 // Aim is frozen during the tell. The deck marker and the run share this axis.
-function crabRush(e,dt,dist) {
+function rushAttack(e,dt,dist) {
   const {nav,effects}=arena;
   const {pos,type}=e;
   if(e.recover>0) {
@@ -250,7 +314,7 @@ function crabRush(e,dt,dist) {
   }
   if(!e.rush) {
     e.attack=Math.max(type.delay,e.attack-dt);
-    if(e.attack>type.delay || dist>7.5 || !nav.clear(e.core,player.pos)) return false;
+    if(e.attack>type.delay || dist>(e.kind==='eel'?9:7.5) || !nav.clear(e.core,player.pos)) return false;
     const angle=Math.atan2(player.pos.x-pos.x,player.pos.z-pos.z), x=Math.sin(angle), z=Math.cos(angle);
     const length=nav.runout(pos,x,z,dist+1.45,type.radius);
     if(length<dist-.6) return false;
@@ -265,7 +329,7 @@ function crabRush(e,dt,dist) {
     e.power=1-e.attack/type.delay;
     return true;
   }
-  const stride=Math.min(r.left,dt*14.2);
+  const stride=Math.min(r.left,dt*(e.kind==='eel'?19:14.2));
   nav.move(pos,r.x*stride,r.z*stride,type.radius);
   r.left-=stride;
   e.power=.22;
@@ -335,6 +399,13 @@ function walkEnemy(e,dt,dist,t) {
     vz=(dz*closing-dx*cross)/dist;
     e.bank=lerp(e.bank,cross,1-Math.exp(-dt*4));
   }
+  if (e.kind==='wasp' && sight) {
+    const cross=Math.sin(2*t+e.angle)*(1-.84*e.power);
+    const closing=clamp((dist-9)*.32,-.65,.94);
+    vx=(dx*closing+dz*cross)/dist;
+    vz=(dz*closing-dx*cross)/dist;
+    e.bank=cross;
+  }
   if (dist<2.1) { vx=-dx/dist; vz=-dz/dist; }
   for (const other of enemies) {
     if (other===e || Math.abs(other.pos.y-pos.y)>2.8) continue;
@@ -349,14 +420,14 @@ function walkEnemy(e,dt,dist,t) {
   e.moving=Math.min(1,Math.hypot(vx,vz));
   if (air) {
     const margin=manta ? 2.2 : 1.2;
-    pos.x=clamp(pos.x+vx*speed,-18+margin,18-margin);
-    pos.z=clamp(pos.z+vz*speed,-24+margin,22-margin);
+    pos.x=clamp(pos.x+vx*speed,DECK.minX+margin,DECK.maxX-margin);
+    pos.z=clamp(pos.z+vz*speed,DECK.minZ+margin,DECK.maxZ-margin);
     const cruise=type.altitude+Math.sin(t*1.96+e.angle)*.36;
     if(manta || jelly) {
       const dive=manta ? 2.43*e.power : .22*e.power;
       const height=lerp(pos.y,cruise-dive,1-Math.exp(-dt*(manta ? 6 : 3)));
       pos.y=nav.flightHeight(pos,height,manta ? 2.12 : type.radius,manta ? 1.18 : 2.15);
-    } else pos.y=e.kind==='seeker' ? nav.flightHeight(pos,cruise+.98*clamp((dist-5)/4,0,1),type.radius) : cruise;
+    } else pos.y=e.kind==='seeker' ? nav.flightHeight(pos,cruise+.98*clamp((dist-5)/4,0,1),type.radius) : nav.flightHeight(pos,cruise,type.radius,.76);
   } else nav.move(pos,vx*speed,vz*speed,type.radius);
 }
 
@@ -374,6 +445,16 @@ function enemyAttack(e) {
       sound.effect('arc');
     }
     e.repair=null;
+    return;
+  }
+  if(e.kind==='warden') {
+    threats.blast(aim.x,aim.z,2.42,1.62,type.damage);
+    if(e.round%2===0) threats.blast(aim.x+(aim.x>0?-3.3:3.3),aim.z,1.95,2.03,type.damage);
+    return;
+  }
+  if(e.kind==='wasp') {
+    for(const speed of [11,16]) threats.bolt(core,aim,speed,type.damage,.88);
+    sound.effect('bolt');
     return;
   }
   if(e.kind==='manta') {
@@ -404,11 +485,12 @@ function updateEnemies(dt) {
   for (const e of enemies) {
     const dist=Math.max(.01,distanceXZ(e.pos,player.pos));
     e.repaired=Math.max(0,e.repaired-dt);
-    const rushing=e.kind==='crab' && crabRush(e,dt,dist);
+    const charger=e.kind==='crab'||e.kind==='eel';
+    const rushing=charger && rushAttack(e,dt,dist);
     if (e!==boss && !rushing) walkEnemy(e,dt,dist,player.elapsed);
     locateCore(e);
     e.flash=Math.max(0,e.flash-dt*6.5);
-    if(e.kind==='crab') continue;
+    if(charger) continue;
     const delay=e===boss ? 1.06 : e.type.delay ?? .66;
     const canSee=dist<44 && arena.nav.clear(e.core,player.pos);
     if (!canSee && !e.repair) { e.attack=Math.max(e.attack,delay+.17); e.power=0; continue; }

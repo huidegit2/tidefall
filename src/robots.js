@@ -11,14 +11,14 @@ export function buildRobotFactory(THREE, mergeGeometries) {
 
   // Paint chips, rust and surface relief share the same periodic height field.
   function weatheredMetal() {
-    const size = 256, count = size * size;
+    const size = 512, count = size * size;
     const field = new Float32Array(count), scratches = new Float32Array(count), flows = new Float32Array(count);
     let seed = 7319;
     function random() {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 4294967296;
     }
-    const at = (x, y) => (y & 255) * size + (x & 255);
+    const at = (x, y) => (y & (size-1)) * size + (x & (size-1));
     for (let period = 32; period >= 1; period /= 2) {
       const cells = size / period;
       const noise = Float32Array.from({length: cells * cells}, () => random() - .5);
@@ -33,7 +33,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
         }
       }
     }
-    for (let i = 0; i < 185; i++) {
+    for (let i = 0; i < 740; i++) {
       const x = random() * size, y = random() * size, angle = random() * tau;
       const length = 2 + random() ** 4 * 44;
       for (let j = 0; j < length; j++) {
@@ -44,7 +44,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
     // Fine salt and oil runs gather beneath fasteners and panel breaks. Keep
     // them in the shared atlas so animated armor gains vertical wear without
     // adding meshes, materials, or render calls.
-    for (let i = 0; i < 92; i++) {
+    for (let i = 0; i < 368; i++) {
       const x = random() * size, y = random() * size;
       const length = 8 + random() ** 2.2 * 72;
       const width = .55 + random() * 1.25;
@@ -62,7 +62,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
     // Fractures branch across the same tile as the enamel. Store the fault
     // lines in the unused finish channels so battle damage needs no new map.
     const faults = new Float32Array(count);
-    for (let i = 0; i < 21; i++) {
+    for (let i = 0; i < 84; i++) {
       let x = random()*size, y = random()*size, angle = random()*tau;
       for (let step = 0; step < 10; step++) {
         angle += random()*1.6 - .8;
@@ -89,7 +89,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
       field[i] = dirt * .30 - rust * .56 - chip*.62 - scratch - flow*.16;
     }
     for (let i = 0; i < count; i++) {
-      const x = i % size, y = i >> 8;
+      const x = i % size, y = i >> 9;
       const dx = field[at(x-1,y)] - field[at(x+1,y)];
       const dy = field[at(x,y-1)] - field[at(x,y+1)];
       const scale = 127 / Math.hypot(dx,dy,1);
@@ -147,9 +147,9 @@ export function buildRobotFactory(THREE, mergeGeometries) {
   }
   const lens = reactorLens();
   const cube = new THREE.BoxGeometry();
-  const tube = new THREE.CylinderGeometry(1, 1, 1, 8);
-  const disc = new THREE.CylinderGeometry(1, 1, 1, 32);
-  const bearing = new THREE.CylinderGeometry(1, 1, 1, 16);
+  const tube = new THREE.CylinderGeometry(1, 1, 1, 16);
+  const disc = new THREE.CylinderGeometry(1, 1, 1, 48);
+  const bearing = new THREE.CylinderGeometry(1, 1, 1, 32);
   const rivet = new THREE.CylinderGeometry(1, 1, 1, 6);
   // Only the front faces of inset bearings and fasteners are exposed.
   const stud = rivet.clone();
@@ -157,12 +157,12 @@ export function buildRobotFactory(THREE, mergeGeometries) {
     part.setIndex(new THREE.BufferAttribute(part.index.array.slice(0,part.groups[2].start),1));
     part.clearGroups();
   }
-  const ring = new THREE.TorusGeometry(1, .073, 6, 32);
+  const ring = new THREE.TorusGeometry(1, .073, 10, 64);
   const vec = THREE.Vector3;
 
   // Each rigid assembly uses one draw call. Project UVs once in its own space
   // so panel wear follows animated limbs without a triplanar fragment shader.
-  function assembly(draw, texels = .36) {
+  function assembly(draw, texels = .36, shellSegments = 24) {
     const pieces = [];
     function paint(g, color, formed = false) {
       const pos = g.attributes.position, norm = g.attributes.normal;
@@ -277,13 +277,14 @@ export function buildRobotFactory(THREE, mergeGeometries) {
     }
     function hose(color, width, points, side = 1) {
       const path = new THREE.CatmullRomCurve3(points.map(([x,y,z]) => new vec(x*side,y,z)));
-      const tube = new THREE.TubeGeometry(path, (points.length-1)*2, width, 5);
+      const tube = new THREE.TubeGeometry(path, (points.length-1)*4, width, 8);
       scaleUV(tube,path.getLength()/tau,width*tau);
       paint(tube, color, true);
     }
     // Cross sections run from the lower rolled edge to the upper return.
     // The last two values cut the skirt on a bias at the sides and front.
-    function shell(color, rows, side=1, segments=16) {
+    function shell(color, rows, side=1, segments=shellSegments) {
+      segments=Math.max(segments,shellSegments);
       const positions=[], uv=[], colors=[], indices=[];
       const base = new THREE.Color(color), rim = new THREE.Color(edge);
       const stride = segments+1;
@@ -387,10 +388,10 @@ export function buildRobotFactory(THREE, mergeGeometries) {
   }).translate(0,0,-.44).scale(1/1.09,1/1.09,1);
 
   // Helmet, floating collar and ribbed spine use the titan as a common frame.
-  function chassis({plate,panel,rod,axle,joint,box,bolt,hub,shell,hose}, brute, heavy) {
+  function chassis({plate,panel,rod,axle,joint,box,bolt,hub,shell,hose}, brute, heavy, titan = false) {
     const armor = brute ? yellow : white;
     shell(dark,[[0,4.26,0,.82,.75],[0,4.39,0,1.28,1.06],[0,5.23,0,1.94,1.26],
-      [0,6.27,0,2.02,1.44],[0,6.89,0,1.81,1.31],[0,7.2,0,1.24,.94],[0,7.25,0,.53,.46]],1,20);
+      [0,6.27,0,2.02,1.44],[0,6.89,0,1.81,1.31],[0,7.2,0,1.24,.94],[0,7.25,0,.53,.46]]);
     axle(black,0,4.11,.08,.64,1.58);
     joint(black,0,3.6,0,.42,2.63);
     for (let i=0; i<6; i++) axle(i%2 ? dark : steel,0,3.74+i*.129,.47,.52,.073);
@@ -446,13 +447,15 @@ export function buildRobotFactory(THREE, mergeGeometries) {
         [1.482,4.36,.195,.107,.675,-.07],[1.528,4.365,.197,.196,.93,-.07],
         [1.553,4.524,.21,.265,1.141,-.105],[1.575,4.985,.269,.473,1.296],
         [1.551,5.627,.322,.628,1.39],[1.451,6.058,.29,.744,1.454,.158],
-        [1.46,6.122,.29,.72,1.411,.159],[1.456,6.088,.28,.667,1.26,.159]],s,20);
-      shell(armor, [
+        [1.46,6.122,.29,.72,1.411,.159],[1.456,6.088,.28,.667,1.26,.159]],s,titan ? 28 : 20);
+      const shoulderRows = [
         [1.275,6.153,.251,.805,1.385,.226],[1.287,6.164,.258,.861,1.459,.225],
         [1.299,6.224,.265,.876,1.513,.224],[1.308,6.543,.267,.826,1.499,.121],
         [1.215,6.949,.248,.764,1.401,-.051],[1.142,7.273,.212,.612,1.126,-.13],
         [1.15,7.473,.166,.32,.723,-.087],[1.158,7.498,.145,.17,.458,-.041],
-        [1.15,7.49,.15,.01,.015]],s,20);
+        [1.15,7.49,.15,.01,.015]];
+      if (titan) shoulderRows.splice(4,0,[1.262,6.746,.258,.795,1.45,.035,.06]);
+      shell(armor,shoulderRows,s,titan ? 28 : 20);
       panel(dark,[[1.025,6.992,-.026],[1.15,7.213,-.153],[1.486,7.164,-.12],[1.588,6.972,-.036],[1.378,6.85]],1.281,1.721,.036,s);
       for (let i=0; i<3; i++) box(steel,s*(1.192+i*.097),7.032-i*.018,1.693,.049,.166,.051,-.63,0,-s*.31);
       hose(dark,.022,[[1.32,6.138,1.704],[1.595,6.235,1.726],[1.945,6.322,1.334],[2.179,6.384,.463]],s);
@@ -1015,10 +1018,281 @@ export function buildRobotFactory(THREE, mergeGeometries) {
     return {body,lights:lensWindow(r),y,z,r,air:true,pace:4.12,attach};
   }
 
+  // A compact interceptor assembled around a layered thorax. The swept foils,
+  // twin antennae and segmented sting keep this drone readable at distance
+  // while the inset panels and exposed wiring reward close inspection.
+  // Keep animated meshes centred on the luminous core used for hit tests.
+  function corePivot(body,y,z) {
+    const center=new vec(0,y,z),offset=center.clone().multiply(body.scale),rotated=new vec();
+    return (pitch,roll) => {
+      body.rotation.set(pitch,0,roll);
+      body.position.copy(center).sub(rotated.copy(offset).applyQuaternion(body.quaternion));
+    };
+  }
+
+  function waspFrame() {
+    const y = .52, z = .25, r = .25;
+    const body = assembly(parts => {
+      const {shell,panel,rod,hub,bolt,hose,box,axle,joint} = parts;
+      shell(black,[[0,-.32,-.07,.11,.16],[0,-.24,-.05,.25,.29],
+        [0,-.04,-.035,.38,.43],[0,.18,-.042,.35,.4],
+      [0,.31,-.053,.23,.29],[0,.36,-.061,.08,.12]],1,24);
+      shell(petrol,[[0,-.2,-.062,.18,.22],[0,-.08,-.052,.31,.35],
+        [0,.12,-.061,.31,.37],[0,.29,-.074,.2,.27]],1,24);
+      shell(yellow,[[0,-.04,-.078,.27,.3],[0,.02,-.076,.34,.39],
+        [0,.14,-.082,.31,.37],[0,.26,-.093,.2,.28]],1,20);
+      panel(black,[[-.17,-.02],[.17,-.02],[.135,.225,-.07],[-.135,.225,-.07]],.3,.47,.018);
+      panel(orange,[[-.105,.035],[.105,.035],[.081,.186,-.049],[-.081,.186,-.049]],.454,.54,.012);
+      pressurePod(parts,y,z,r,brass,6);
+      axle(black,0,-.265,-.075,.19,.09);
+      axle(steel,0,-.275,-.075,.15,.034);
+      axle(mint,0,-.287,-.075,.102,.026);
+      hub(black,0,.31,.18,.079,.09);
+      hub(steel,0,.31,.22,.057,.035);
+      hub(amber,0,.31,.245,.036,.022);
+      for (const s of sides) {
+        joint(black,s*.27,.05,-.01,.13,.28);
+        panel(steel,[[.19,.13],[.39,.12,-.03],[.46,-.05,-.055],[.29,-.17]],.18,.39,.016,s);
+        panel(lacquer,[[.25,.07],[.37,.06,-.025],[.402,-.035,-.044],[.285,-.1]],.395,.45,.01,s);
+        rod(brass,[s*.29,.09,.2],[s*.46,.18,.25],.018,rivet);
+        hose(black,.018,[[.19,.03,.28],[.31,.12,.31],[.45,.12,.21],[.51,.02,.1]],s);
+        bolt(s*.354,.045,.429,.024,steel);
+        rod(steel,[s*.12,.28,.08],[s*.3,.34,.15],.023);
+        rod(amber,[s*.27,.33,.14],[s*.38,.385,.18],.016,rivet);
+        box(blue,s*.39,.386,.182,.045,.025,.029,0,s*.18);
+        rod(dark,[s*.13,-.12,-.18],[s*.2,-.23,-.32],.04);
+      }
+    }, 1.64);
+    const wing = assembly(({foil,rod,box,hose,bolt}) => {
+      foil(dark,[[0,.02,.12,-.42,.11,.02],[.2,.04,.17,-.4,.13,.01],
+        [.46,.08,.14,-.33,.11,-.03],[.69,.1,.08,-.23,.075,-.04],[.81,.1,.035,-.17,.04,-.04]]);
+      foil(yellow,[[.02,.045,.15,-.3,.11,.01],[.21,.063,.18,-.28,.12,0],
+        [.45,.095,.14,-.22,.09,-.04],[.68,.11,.075,-.16,.06,-.04],[.82,.1,.025,-.13,.03,-.03]]);
+      foil(white,[[.09,.023,.11,-.22,.07,0],[.29,.05,.12,-.19,.08,-.02],
+        [.5,.083,.085,-.15,.06,-.04],[.7,.095,.035,-.115,.03,-.03]]);
+      hose(steel,.017,[[.04,.05,.16],[.25,.07,.15],[.48,.093,.12],[.7,.1,.07],[.8,.1,.035]]);
+      rod(brass,[.08,.056,.17],[.28,.071,.145],.02,rivet);
+      for (let i = 0; i < 4; i++) {
+        const x = .23 + i*.12;
+        box(i===3 ? mint : steel,x,.078,-.27+i*.045,.02,.032,.085,0,-.3,-.1);
+      }
+      bolt(.34,.113,.286,.027,black);
+    }, 1.38);
+    const sting = assembly(({shell,rod,hub,bolt,box,hose}) => {
+      shell(black,[[0,-.01,0,.085,.09],[0,.045,0,.11,.12],[0,.12,0,.115,.12],
+        [0,.19,-.01,.075,.08],[0,.24,-.01,.015,.015]],1,12);
+      shell(lacquer,[[0,.035,-.012,.07,.075],[0,.085,-.016,.09,.095],
+        [0,.145,-.018,.078,.085],[0,.2,-.02,.04,.045]],1,12);
+      rod(steel,[0,.045,.07],[0,.18,.09],.016,rivet);
+      hub(amber,0,.016,.09,.033,.019);
+      box(hot,0,.2,.02,.028,.012,.012);
+      hose(black,.01,[[0,.045,-.07],[0,.115,-.075],[0,.18,-.05]]);
+      bolt(0,.1,.086,.014,steel);
+    }, 1.48);
+    function attach(body,rig,solid) {
+      const pose=corePivot(body,y,z);
+      body.scale.setScalar(.4);
+      const wings = [], stingMesh = solid(sting);
+      for (const s of sides) {
+        const mesh = solid(wing);
+        mesh.scale.set(s*.4,.82,.82);
+        mesh.position.set(s*.205,.035,.035);
+        body.add(mesh);
+        wings.push(mesh);
+      }
+      stingMesh.scale.set(1,.7,1);
+      stingMesh.position.set(0,.02,-.34);
+      body.add(stingMesh);
+      return (wave,travel,speed,flash,charge,bank) => {
+        pose(.055*speed-.065*flash+.08*charge,.027*wave-.073*bank);
+        stingMesh.rotation.set(-Math.PI/2+.12*charge,.12*Math.sin(travel-.7),0);
+        for (let i = 0; i < 2; i++) {
+          const s = sides[i];
+          wings[i].rotation.set(.025*Math.cos(travel)-.04*flash,
+            s*(.07*speed+.14*charge),s*(-.13+.16*Math.sin(travel)+.06*speed+.2*charge));
+        }
+      };
+    }
+    return {body,lights:lensWindow(r),y,z,r,air:true,pace:7.4,attach};
+  }
+
+  // A four-legged harbor warden. Its broad central casting carries a sensor
+  // mast, replaceable shoulder armor and exposed piston legs for a heavier
+  // silhouette than the existing humanoid chassis.
+  function wardenFrame() {
+    const y = .56, z = .3, r = .3;
+    const body = assembly(parts => {
+      const {shell,panel,rod,hub,bolt,hose,box,axle,joint,deck} = parts;
+      shell(black,[[0,.36,-.02,.28,.3],[0,.46,-.03,.47,.49],
+        [0,.68,-.035,.6,.62],[0,.93,-.04,.58,.61],
+        [0,1.15,-.045,.43,.48],[0,1.3,-.05,.24,.3]],1,24);
+      shell(petrol,[[0,.5,-.075,.39,.43],[0,.67,-.08,.52,.56],
+        [0,.88,-.087,.49,.55],[0,1.08,-.091,.32,.39]],1,24);
+      shell(steel,[[0,.62,-.11,.28,.31],[0,.77,-.115,.37,.42],
+        [0,.97,-.12,.32,.37],[0,1.12,-.123,.2,.25]],1,20);
+      panel(seal,[[-.3,.59],[.3,.59],[.38,.91,-.08],[.23,1.11,-.11],[-.23,1.11,-.11],[-.38,.91,-.08]],.23,.43,.03);
+      panel(yellow,[[-.22,.7],[.22,.7],[.17,.96,-.09],[-.17,.96,-.09]],.42,.53,.018);
+      pressurePod(parts,y,z,r,steel,8);
+      axle(black,0,1.23,-.09,.25,.13);
+      axle(steel,0,1.27,-.09,.2,.034);
+      axle(mint,0,1.288,-.09,.14,.022);
+      rod(black,[0,1.2,-.02],[0,1.36,-.02],.052);
+      rod(steel,[0,1.25,.02],[0,1.36,.04],.026,rivet);
+      hub(dark,0,1.37,.02,.078,.08);
+      hub(amber,0,1.39,.02,.044,.022);
+      box(hot,0,1.435,.024,.04,.016,.016);
+      for (const s of sides) {
+        for (const f of sides) joint(black,s*.44,.76,f*.31,.125,.26);
+        panel(yellow,[[.31,.95],[.59,.9,-.07],[.66,.62,-.1],[.43,.46]],.18,.49,.024,s);
+        panel(steel,[[.38,.84],[.58,.78,-.06],[.58,.6,-.08],[.43,.55]],.5,.57,.012,s);
+        axle(black,s*.58,.75,.01,.16,.34,0,Math.PI/2);
+        axle(brass,s*.6,.75,.01,.1,.038,0,Math.PI/2);
+        hose(black,.026,[[.33,.67,.22],[.49,.72,.31],[.65,.91,.29],[.73,1.1,.16]],s);
+        rod(steel,[s*.39,.98,.08],[s*.64,1.23,.15],.034);
+        bolt(s*.49,.86,.5,.032,black);
+        bolt(s*.6,.68,.44,.029,steel);
+        deck(seal,[[.25,.04,.12],[.46,.02,.08],[.5,-.17,-.02],[.31,-.23,-.06]],.57,.62,.012,s);
+      }
+      for (let i = 0; i < 3; i++) {
+        const x = -.2 + i*.2;
+        box(i===1 ? mint : steel,x,.42,-.43,.075,.08,.04,0,0,.18);
+      }
+    }, 1.34);
+    const leg = assembly(({rod,joint,shell,panel,bolt,box,hose,axle}) => {
+      joint(black,0,0,0,.17,.36);
+      rod(black,[0,0,0],[.2,-.28,.04],.13);
+      rod(steel,[.03,-.04,.08],[.21,-.25,.11],.045);
+      joint(steel,.21,-.29,.04,.16,.33);
+      shell(petrol,[[.21,-.36,.04,.12,.14],[.23,-.48,.02,.17,.18],
+        [.3,-.64,-.01,.16,.19],[.35,-.74,-.02,.1,.12]],1,12);
+      panel(steel,[[.18,-.42],[.38,-.48,-.03],[.41,-.67,-.05],[.27,-.72]],.14,.24,.015);
+      rod(black,[.32,-.69,.02],[.4,-.98,-.04],.1);
+      shell(yellow,[[.38,-.86,-.04,.1,.11],[.42,-.95,-.05,.13,.14],
+        [.43,-1.07,-.06,.09,.1]],1,10);
+      axle(steel,.43,-1.08,-.06,.12,.05);
+      panel(dark,[[.31,-.96,-.08],[.52,-.95,-.08],[.53,-1.12,-.08],[.35,-1.15,-.08]],.16,.22,.012);
+      rod(brass,[.42,-.83,.09],[.43,-1.02,.1],.024,rivet);
+      hose(black,.014,[[.08,-.1,.19],[.17,-.36,.21],[.27,-.59,.18],[.35,-.88,.12]]);
+      bolt(.29,-.57,.2,.027,steel);
+      box(amber,.37,-.78,.19,.12,.025,.025,0,0,.2);
+      box(dark,.43,-1.164,.04,.264,.076,.35);
+    }, 1.16);
+    function attach(body,root,solid) {
+      const pose=corePivot(body,y,z);
+      body.scale.set(.55,.55,.55);
+      const legRig=new THREE.Group();
+      root.add(legRig);
+      const legs = [];
+      for (const s of sides) {
+        for (const front of sides) {
+          const mesh = solid(leg);
+          mesh.scale.set(s*.8,.79,front*.66);
+          mesh.position.set(s*.44,.76,front*.31);
+          legRig.add(mesh);
+          legs.push({mesh,s,front,phase:(front>0?0:Math.PI)+ (s>0?.3:-.3)});
+        }
+      }
+      return (wave,travel,speed,flash,charge,bank) => {
+        pose(-.027*speed+.038*charge-.025*flash,.021*wave-.024*bank);
+        const center=new vec(0,y,z).multiply(body.scale).applyQuaternion(body.quaternion);
+        legRig.position.copy(body.position).add(center);
+        legRig.quaternion.copy(body.quaternion);
+        legRig.scale.copy(body.scale);
+        for (const item of legs) {
+          const gait=Math.sin(travel*1.18+item.phase)*speed;
+          item.mesh.rotation.set(item.front*.035*gait,0,item.s*.035*gait);
+          item.mesh.position.y=.76+.012*Math.max(0,Math.cos(travel*1.18+item.phase))*speed;
+        }
+      };
+    }
+    return {body,lights:lensWindow(r),y,z,r,pace:6.1,shadow:[1.82,1.96],attach};
+  }
+
+  // A segmented eel automaton uses nested rings and a flexible tail. Its
+  // reused body segment is placed several times so the entire silhouette
+  // ripples without making a separate model for every enemy instance.
+  function eelFrame() {
+    const y = .44, z = .22, r = .22;
+    const body = assembly(parts => {
+      const {shell,panel,rod,bolt,hose,box,axle,joint} = parts;
+      shell(black,[[0,-.3,-.06,.12,.15],[0,-.22,-.05,.26,.29],
+        [0,-.02,-.03,.35,.38],[0,.2,-.04,.32,.35],
+        [0,.38,-.06,.21,.26],[0,.48,-.08,.08,.11]],1,22);
+      shell(indigo,[[0,-.12,-.075,.18,.2],[0,.01,-.08,.28,.31],
+        [0,.18,-.09,.27,.31],[0,.34,-.1,.16,.22]],1,22);
+      panel(seal,[[-.16,-.08],[.16,-.08],[.22,.2,-.08],[.11,.4,-.1],[-.11,.4,-.1],[-.22,.2,-.08]],.23,.41,.026);
+      panel(violet,[[-.1,-.015],[.1,-.015],[.14,.2,-.07],[-.14,.2,-.07]],.42,.51,.014);
+      pressurePod(parts,y,z,r,steel,6);
+      axle(black,0,-.26,-.08,.17,.08);
+      axle(steel,0,-.28,-.08,.13,.028);
+      for (const s of sides) {
+        joint(black,s*.24,.07,-.02,.11,.24);
+        panel(petrol,[[.17,.1],[.33,.12,-.03],[.38,-.08,-.06],[.24,-.18]],.18,.36,.014,s);
+        hose(mint,.014,[[.17,.03,.2],[.28,.11,.24],[.39,.07,.18],[.45,-.05,.08]],s);
+        rod(steel,[s*.28,.29,.12],[s*.43,.48,.22],.021);
+        rod(amber,[s*.4,.46,.21],[s*.5,.55,.25],.013,rivet);
+        box(hot,s*.5,.56,.255,.03,.016,.016);
+        bolt(s*.31,.08,.36,.021,steel);
+      }
+    }, 1.54);
+    const segmentScale=new vec(.4,.5,.38);
+    const segment = assembly(({shell,axle,box,rod,panel,bolt}) => {
+      shell(black,[[0,-.21,0,.09,.081],[0,-.16,0,.144,.127],
+        [0,-.078,0,.161,.135],[0,.013,0,.128,.112],[0,.041,0,.092,.079]],1,16);
+      axle(steel,0,-.148,0,.141,.023);
+      axle(mint,0,-.125,0,.144,.017);
+      axle(black,0,-.012,0,.139,.032);
+      for (const s of sides) {
+        panel(violet,[[.11,-.022],[.205,-.075,-.024],[.218,-.167,-.044],[.11,-.155]],.021,.106,.01,s);
+        rod(steel,[s*.078,-.043,.1],[s*.163,-.127,.097],.015);
+        box(blue,s*.166,-.136,.101,.028,.031,.02);
+      }
+      bolt(0,-.073,.14,.014,indigo);
+    }, 1.43);
+    const tail = assembly(({shell,rod,box}) => {
+      shell(black,[[0,-.18,0,.018,.02],[0,-.135,0,.055,.048],[0,-.071,0,.11,.085],
+        [0,-.014,0,.12,.095],[0,.03,0,.074,.062]],1,14);
+      rod(mint,[0,-.025,.09],[0,-.154,.035],.017,rivet);
+      box(hot,0,-.163,.023,.032,.017,.02);
+    }, 1.5);
+    function attach(body,rig,solid) {
+      const pose=corePivot(body,y,z);
+      body.scale.set(.75,.8,.65);
+      const rest=[[.18,-.16],[.12,-.215],[.06,-.27],[0,-.325],[-.06,-.38],[-.12,-.435]];
+      const joints=rest.map(()=>new vec());
+      const segments=Array.from({length:5},()=>solid(segment));
+      const tailMesh=solid(tail);
+      for(const mesh of [...segments,tailMesh]) body.add(mesh);
+      const down=new vec(0,-1,0),direction=new vec();
+      return (wave,travel,speed,flash,charge,bank) => {
+        pose(.036*speed-.042*flash+.044*charge,.034*wave-.037*bank);
+        for(let i=0;i<joints.length;i++){
+          const [height,depth]=rest[i], sway=Math.sin(travel-i*.64);
+          joints[i].set(sway*i*(.006+.008*speed-.004*charge),height,depth+i*.0015*Math.cos(travel-i*.48));
+        }
+        for(let i=0;i<segments.length;i++){
+          const mesh=segments[i],length=direction.subVectors(joints[i+1],joints[i]).length();
+          mesh.position.copy(joints[i]);
+          mesh.quaternion.setFromUnitVectors(down,direction.multiplyScalar(1/length));
+          const taper=1-.09*i;
+          mesh.scale.set(.72*taper,length/.25,.72*taper).multiply(segmentScale);
+        }
+        const tailLength=direction.subVectors(joints[5],joints[4]).length();
+        tailMesh.position.copy(joints[4]);
+        tailMesh.quaternion.setFromUnitVectors(down,direction.multiplyScalar(1/tailLength));
+        tailMesh.scale.set(.7,tailLength/.21,.7).multiply(segmentScale);
+      };
+    }
+    return {body,lights:lensWindow(r),y,z,r,air:true,pace:5.7,attach};
+  }
+
   function build(kind) {
     if (kind==='crab') return crabFrame();
     if (kind==='medusa') return medusaFrame();
     if (kind==='manta') return mantaFrame();
+    if (kind==='wasp') return waspFrame();
+    if (kind==='warden') return wardenFrame();
+    if (kind==='eel') return eelFrame();
     const brute = kind === 'brute', seeker = kind === 'seeker';
     const heavy = kind === 'boss' || brute, air = kind === 'flyer' || seeker;
     const armor = brute ? yellow : white;
@@ -1026,11 +1300,12 @@ export function buildRobotFactory(THREE, mergeGeometries) {
     const z = heavy ? 2.05 : seeker ? .34 : air ? .44 : .43;
     const r = heavy ? 1.1 : seeker ? .17 : air ? .22 : .215;
     const scale = heavy ? 1 : .195;
+    const shellSegments = kind === 'boss' ? 36 : 24;
     const hip = y - 1.95 * scale;
     const shoulder = y + .87 * scale;
     const body = assembly(parts => {
       if (air) airframe(parts,seeker);
-      else chassis(parts,brute,heavy);
+      else chassis(parts,brute,heavy,kind==='boss');
       const {box,hub,ringZ,bolt} = parts;
       const cy = air ? 0 : 5.55, cz = air ? z : 2.05, cr = air ? r : 1.1;
       hub(black,0,cy,cz-.514*cr,1.37*cr,.89*cr);
@@ -1056,7 +1331,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
             cr*.313,cr*.123,cr*.083,0,0,-a);
         }
       }
-    }, air ? 1.92 : .41);
+    }, air ? 1.92 : .41, shellSegments);
     if (!air && !heavy) body.scale(scale,scale,scale).translate(0,y-5.55*scale,z-2.05*scale);
     const lights = lensWindow(r);
     const limb = assembly(({panel,flank,plate,box,joint,axle,rod,hub,bolt,shell,hose}) => {
@@ -1248,7 +1523,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
         box(brute?black:yellow,1.331,-3.089,1.086,.36,.177,.086,-.23,.225,-.149);
         bolt(1.26,-2.503,.989,.078);
       }
-    },air ? 1.92 : .41);
+    },air ? 1.92 : .41, shellSegments);
     const leg = air ? null : assembly(({panel,box,rod,joint,bolt,shell,hose}) => {
       joint(black,.028,-.054,0,.442,1.01);
       rod(dark,[.032,-.113,0],[.245,-1.524,.226],.487);
@@ -1320,7 +1595,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
           for (let i=0; i<3; i++) box(black,x-.136+i*.136,-3.529,1.202,.038,.063,.023,0,0,-.14);
         }
       }
-    });
+    }, .36, shellSegments);
     if (!air) {
       limb.scale(scale,heavy ? 1 : .218,scale);
       leg.scale(scale,hip/3.6,scale);
@@ -1397,12 +1672,13 @@ export function buildRobotFactory(THREE, mergeGeometries) {
   }
 
   return function createRobot(kind) {
-    if (!templates.has(kind)) templates.set(kind, build(kind));
-    const model = templates.get(kind);
+    const robotKind = typeof kind === 'string' && kind.length ? kind : 'grunt';
+    if (!templates.has(robotKind)) templates.set(robotKind, build(robotKind));
+    const model = templates.get(robotKind);
     const {heavy, air, brute, seeker} = model;
-    const titan = kind === 'boss';
+    const titan = robotKind === 'boss';
     const root = new THREE.Group();
-    root.name = kind;
+    root.name = robotKind;
     const rig = brute ? new THREE.Group() : root;
     if (brute) {
       rig.scale.setScalar(.4);
@@ -1410,7 +1686,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
     }
     const metal = new THREE.MeshStandardMaterial({
       ...surface, vertexColors:true, roughness:1, metalness:1,
-      normalScale:new THREE.Vector2(.31,.31), emissive:0xff9862
+      normalScale:new THREE.Vector2(.38,.38), emissive:0xff9862
     });
     metal.userData.drive = {value:1.65};
     metal.userData.damage = {value:new THREE.Vector3()};
@@ -1443,7 +1719,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
       rig.add(shadow);
     }
     const animate=model.attach?.(body,rig,solid);
-    const lane=kind==='crab' ? chargeLane() : null;
+    const lane=(robotKind==='crab'||robotKind==='eel') ? chargeLane() : null;
     if(lane) root.add(lane);
     const arms = [], legs = [];
     const indicator = air || animate ? null : new THREE.MeshBasicMaterial({
@@ -1504,6 +1780,7 @@ export function buildRobotFactory(THREE, mergeGeometries) {
       }
       if (animate) {
         if(lane) {
+          lane.position.y=-root.position.y;
           lane.visible=!!state?.rush && state.attack>0;
           if(lane.visible) {
             lane.scale.z=lane.material.uniforms.span.value=state.rush.length;

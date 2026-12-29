@@ -6,9 +6,9 @@ function createInput() {
   const keys = new Set();
   const drags = new Map();
   const gameKeys = new Set([
-    'KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyR','KeyQ',
-    'KeyJ','KeyK','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyP','KeyH','Escape',
-    'Digit1','Digit2','Digit3','Digit4','Digit5','Numpad1','Numpad2','Numpad3','Numpad4','Numpad5'
+    'KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyR','KeyE',
+    'KeyJ','KeyK','KeyZ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyP','KeyH','Escape',
+    ...gear.flatMap((_,i)=>['Digit'+(i+1),'Numpad'+(i+1)])
   ]);
   let stickId = null, fireId = null, axisX = 0, axisZ = 0;
   let primary = false, secondary = false, tapped = false;
@@ -133,15 +133,16 @@ function createInput() {
       else if (e.code==='KeyP' || e.code==='Escape') pauseGame();
       return;
     }
-    if (/^(Digit|Numpad)[1-5]$/.test(e.code)) return switchGear(Number(e.code.slice(-1))-1);
+    if (/^(Digit|Numpad)\d$/.test(e.code)) return switchGear(Number(e.code.slice(-1))-1);
     keys.add(e.code);
     switch (e.code) {
       case 'KeyP': case 'Escape': pauseGame(); break;
       case 'KeyH': pauseGame(); show('controls'); break;
       case 'Space': jump(); break;
-      case 'KeyQ': useShield(); break;
+      case 'KeyE': activateUltimate(); break;
       case 'KeyR': reload(); break;
       case 'KeyJ': tapped = true; break;
+      case 'KeyK': inspectGear(); break;
     }
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
@@ -201,7 +202,7 @@ function createInput() {
     fallback.hidden = true;
     const element = e.currentTarget;
     if (element === $('jumpBtn')) return jump();
-    if (element === $('shieldBtn')) return useShield();
+    if (element === $('ultimateBtn')) return activateUltimate();
     if (element === $('switchBtn')) return cycleGear(1);
     element.setPointerCapture(e.pointerId);
     if (element === stick) {
@@ -223,7 +224,7 @@ function createInput() {
     drags.delete(e.pointerId);
   }
 
-  for (const el of [world,stick,$('jumpBtn'),$('shieldBtn'),$('fireBtn'),$('switchBtn')]) {
+  for (const el of [world,stick,$('jumpBtn'),$('ultimateBtn'),$('fireBtn'),$('switchBtn')].filter(Boolean)) {
     el.addEventListener('pointerdown',beginTouch);
     el.addEventListener('lostpointercapture',endTouch);
   }
@@ -254,7 +255,7 @@ function createInput() {
       turn: keys.has('ArrowRight') - keys.has('ArrowLeft'),
       tilt: keys.has('ArrowUp') - keys.has('ArrowDown'),
       fire,
-      aim: secondary || keys.has('KeyK'),
+      aim: secondary || keys.has('KeyZ'),
       sprint: keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(axisX,axisZ) > .85
     };
   }

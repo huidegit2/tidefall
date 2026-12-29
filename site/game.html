@@ -58,7 +58,7 @@ label{padding:15px 0}select{border:1px solid var(--edge);background:#0e242b;padd
 #curtain{z-index:8;display:flex;align-items:center;justify-content:center;gap:18px;font-weight:bold;letter-spacing:.16em;background:radial-gradient(ellipse at center,#18343b,#07131b);transition:opacity .36s;pointer-events:none}
 #curtain.leave{opacity:0}#curtain .slashes{width:28px;height:17px;transform:skewX(-25deg);background:repeating-linear-gradient(90deg,var(--amber) 0 6px,transparent 6px 10px);animation:pulse .7s infinite alternate}
 .armory-layout{display:grid;grid-template-columns:minmax(205px,28%) 1fr;gap:14px}
-#itemList{display:grid;grid-template-rows:repeat(5,1fr);gap:6px}
+#itemList{display:grid;grid-auto-rows:1fr;gap:6px}
 #itemList button{background:#84a8aa19;border-left:3px solid transparent;justify-content:flex-start;padding:.64em .75em;gap:.68em;text-align:left;border-radius:2px}
 #itemList button:hover{background:#adbebf35}#itemList button[aria-pressed=true]{color:#12272b;background:#e9f4ef;border-color:var(--glow);box-shadow:0 0 15px #ace5ff22}
 #itemList button[aria-pressed=true] kbd{background:#26435a}#itemList button[aria-pressed=false] svg{color:var(--glow)}
@@ -187,7 +187,7 @@ dialog h2,.scene-text h2{font:900 clamp(26px,4.4vh,48px)/1.24 var(--heavy);margi
   .wide{padding:18px 14px}#route{gap:6px;padding-top:12px}#route button{aspect-ratio:1;padding:8px;gap:1px}#route b{font-size:15px}#route small{font-size:10px}#route strong{font-size:13px}
   #briefScreen .actions{flex-wrap:wrap;margin:14px 3%}#saveTip{width:100%;font-size:11px}#briefScreen .actions button{min-width:0;flex:1}
   dialog p{font-size:13px}dialog .actions{gap:8px;margin-top:15px}.primary,.secondary,.stack button{padding:0 12px;min-height:42px;font-size:14px}
-  .armory-layout{display:flex;flex-direction:column;gap:8px}#itemList{grid-template-columns:repeat(5,1fr);grid-template-rows:auto;gap:3px}#itemList button{flex-direction:column;gap:1px;padding:5px 0;border:0}#itemList svg{width:41px;height:25px}#itemList small{display:none}#itemList span{font-size:clamp(10px,2.85vw,15px);letter-spacing:0}#armoryScreen .actions{flex-wrap:wrap}#armoryScreen .actions button{min-width:0;flex:auto}#kitSummary{font-size:12px;width:100%}.display{min-height:0}#showcase{height:clamp(150px,53vw,280px)}#itemDetail{padding:0 4% 4%}#itemSpec{font-size:12px}
+  .armory-layout{display:flex;flex-direction:column;gap:8px}#itemList{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;gap:3px}#itemList button{flex-direction:column;gap:1px;padding:5px 0;border:0}#itemList svg{width:41px;height:25px}#itemList small{display:none}#itemList span{font-size:clamp(10px,2.85vw,15px);letter-spacing:0}#armoryScreen .actions{flex-wrap:wrap}#armoryScreen .actions button{min-width:0;flex:auto}#kitSummary{font-size:12px;width:100%}.display{min-height:0}#showcase{height:clamp(150px,53vw,280px)}#itemDetail{padding:0 4% 4%}#itemSpec{font-size:12px}
 }
 @media(max-height:570px) and (orientation:landscape){
   :root{--line:4vh}.brand{font-size:12.2vh;margin:0}.tools{--control:34px}.identity small{display:none}.identity strong{font-size:13px}.identity{padding-right:12px;gap:7px}
@@ -746,6 +746,7 @@ footer{z-index:2}
       <symbol id="item2" viewBox="0 0 84 36"><path d="m2 11 17-4h20l6 4h36l-4 4H49v2h32l-5 4H43l-6 4H24l-5 8H9l5-12-12 2zM25 3h12v2H25z"/><path d="m19 13 5-3h10l-4 4z" fill="#193348"/></symbol>
       <symbol id="item3" viewBox="0 0 84 36"><path d="M16 7h7V4h10v3h29l5 4v7H48l-5 5H33l-3 10H17l6-16h-8z"/><path d="M45 10h15v3H45z" fill="#193348"/></symbol>
       <symbol id="item4" viewBox="0 0 84 36"><path d="m2 28 17-6 3 5-17 7zm16-11 3-2 8 14-3 2zm7 1C42 12 66 9 82 2 70 16 57 14 29 25z"/></symbol>
+      <symbol id="item5" viewBox="0 0 84 36"><path d="M3 10h19l5-5h15l5 5h22l4 3h8v8H70l-6 4H44l-4 7H27l3-9H19l-7 5H3zm31-8h8v2h-8z"/><path d="M9 15h12v4H9zm40 0h15v4H49z" fill="#193348"/></symbol>
     </defs>
   </svg>
   <main id="game">
@@ -824,12 +825,13 @@ footer{z-index:2}
     <dialog id="controls"><div class="eyebrow"><i class="slashes"></i>操作指南</div><h2>驾驶员手册</h2>
       <div class="table">
         <div>移动 <kbd>W A S D</kbd></div><div>转向 <kbd>鼠标 / 方向键</kbd></div>
-        <div>连续射击 <kbd>左键 / J</kbd></div><div>聚焦瞄准 <kbd>右键 / K</kbd></div>
+        <div>连续射击 <kbd>左键 / J</kbd></div><div>聚焦瞄准 <kbd>右键 / Z</kbd></div>
         <div>疾跑 <kbd>Shift</kbd></div><div>跳跃 <kbd>Space</kbd></div>
         <div>更换电池 <kbd>R</kbd></div><div>涌流护盾 <kbd>Q</kbd></div>
-        <div>三种主武器 <kbd>1 / 2 / 3</kbd></div><div>副武器 <kbd>4</kbd></div>
+        <div>主武器 <kbd>1 / 2 / 3 / 6</kbd></div><div>副武器 <kbd>4</kbd></div>
         <div>近战光刃 <kbd>5</kbd></div><div>切换武器 <kbd>滚轮</kbd></div>
-        <div>暂停 <kbd>Esc / P</kbd></div><div>操作指南 <kbd>H</kbd></div>
+        <div>检视枪械 <kbd>K</kbd></div><div>操作指南 <kbd>H</kbd></div>
+        <div>暂停 <kbd>Esc / P</kbd></div>
       </div>
       <p id="mouseHelp">移动鼠标即可转向。鼠标释放后，左键点击画面重新锁定。</p>
       <p>命中橙色核心可造成额外伤害。蓝圈内可推进目标，红圈标记即将落下的冲击。短暂脱离伤害即可恢复生命。</p>
@@ -6780,8 +6782,8 @@ return {COVER, createPlatform};
 
 // sectors
 const {createSectors} = (() => {
-// The deck and its collision geometry stay in platform.js. These vessels and
-// superstructures sit beyond the deck rim or clear its ten-metre flight lane.
+// The deck and its collision geometry stay in platform.js. Solid scenery
+// sits beyond the deck rim or clear of its ten-metre flight lane.
 function createSectors(THREE, mergeGeometries, scene, metal, weather) {
   const tau = Math.PI * 2;
   const halfPi = Math.PI / 2;
@@ -6938,19 +6940,49 @@ function createSectors(THREE, mergeGeometries, scene, metal, weather) {
     for(const dx of [-.42,0,.42])box(steel,x+dx,y,z+.53,.024,length,.024);
   }
 
+  // Sector name, north rail position, panel height and paint.
+  const wayfinding = [
+    ['LANDING',-7.2,4.05,'#ecc27e'],
+    ['FREIGHT',7.2,4.15,'#f4a652'],
+    ['COOLANT',-8.2,5.55,'#79d6c8'],
+    ['ARRAY',8.2,4.7,'#99bcf5'],
+    ['TURBINE',0,4.22,'#f4c96b'],
+    ['REACTOR',-9.6,4.35,'#f69967'],
+  ];
+
   // A common stencilling sheet keeps all painted identifiers in a single
   // draw, including the small inspection plates on the moving cargo hook.
   const decals = ['02','03','04','05','06','08','12','20','31','45','59','67',
-    'COOLANT','400 V','AIR','ISOLATE','SAFE LOAD','RESCUE','KEEP CLEAR','HV'];
+    'COOLANT','400 V','AIR','ISOLATE','SAFE LOAD','RESCUE','KEEP CLEAR','HV',
+    '01','NORTH_ARROW',...wayfinding.map(([name])=>'BAY '+name)];
+  const rows = Math.ceil(decals.length/4);
   const sheet = document.createElement('canvas');
   sheet.width = 1024;
-  sheet.height = 640;
+  sheet.height = 128*rows;
   const ink = sheet.getContext('2d');
-  ink.font = '900 114px Arial';
   ink.textAlign = 'center';
   ink.fillStyle = '#fff';
   decals.forEach((id,i)=>{
     const x=256*(i%4), y=128*Math.floor(i/4);
+    if (id==='NORTH_ARROW') {
+      for (const h of [25,59]) {
+        ink.beginPath();
+        ink.moveTo(x+46,y+h+29);
+        ink.lineTo(x+128,y+h);
+        ink.lineTo(x+210,y+h+29);
+        ink.lineTo(x+210,y+h+45);
+        ink.lineTo(x+128,y+h+16);
+        ink.lineTo(x+46,y+h+45);
+        ink.closePath();
+        ink.fill();
+      }
+      return;
+    }
+    if (id.startsWith('BAY ')) {
+      ink.font='900 66px Arial';
+      ink.fillText(id.slice(4),x+128,y+87,232);
+      return;
+    }
     ink.font=id.length>3?'900 32px Arial':id.length>2?'900 58px Arial':'900 102px Arial';
     ink.fillText(id,x+128,y+(id.length>3?77:102),id.length>3?236:189);
     if(id.length<=2)for (const offset of [19,219]) for (let j=0;j<3;j++) ink.fillRect(x+offset,y+43+16*j,18,9);
@@ -6958,13 +6990,14 @@ function createSectors(THREE, mergeGeometries, scene, metal, weather) {
     ink.fillText(id.length<=2?'TDF / OFFSHORE SERVICES':'TDF / AUTHORIZED PERSONNEL',x+128,y+121);
   });
   ink.globalCompositeOperation='destination-out';
-  for (let k=0;k<6500;k++) ink.fillRect((k*31.147)%1024,(k*k*.29767)%640,1+k%4,1);
+  for (let k=0;k<1300*rows;k++) ink.fillRect((k*31.147)%sheet.width,(k*k*.29767)%sheet.height,1+k%4,1);
   const labels = new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(sheet),alphaTest:.33,vertexColors:true,roughness:.74});
-  function stencil(id,paint,x,y,z,width,rotation=0) {
+  function stencil(id,paint,x,y,z,width,rotation=0,flat=false) {
     const i=decals.indexOf(id);
-    const rect=new THREE.PlaneGeometry(width,width*.5);
+    const rect=new THREE.PlaneGeometry(width,flat ? width : width*.5);
     const uv=rect.attributes.uv;
-    for(let k=0;k<4;k++) uv.setXY(k,(i%4+uv.getX(k))/4,(4-Math.floor(i/4)+uv.getY(k))/5);
+    for(let k=0;k<4;k++) uv.setXY(k,(i%4+uv.getX(k))/4,(rows-1-Math.floor(i/4)+uv.getY(k))/rows);
+    if(flat) rect.rotateX(-halfPi);
     rect.rotateY(rotation).translate(x,y,z);
     const colors=new Float32Array(12);
     tint.set(paint);
@@ -6972,6 +7005,47 @@ function createSectors(THREE, mergeGeometries, scene, metal, weather) {
     rect.setAttribute('color',new THREE.BufferAttribute(colors,3));
     if(!batches.has(labels)) batches.set(labels,[]);
     batches.get(labels).push(rect);
+  }
+
+  // Fixed north bearings. All solid parts stay beyond the rail, and the
+  // paint shares the first static batch with the local superstructure.
+  function addWayfinding(index) {
+    const [name,x,y,paint]=wayfinding[index];
+    const z=-24.35;
+    for (const s of sides) {
+      const post=x+s*2.45;
+      box(iron,post,y*.5,z-.11,.19,y,.23);
+      box(steel,post,.13,z-.11,.38,.42,.38);
+      link(steel,[post,y-1.72,z-.1],[post-s*.92,y-.67,z-.1],.078);
+      box(paint,post,y-1.43,z-.11,.21,.35,.25);
+      for (const depth of [7.1,-9.2]) {
+        stencil('NORTH_ARROW',paint,s*4.25,.009,depth,1.85,0,true);
+      }
+    }
+    box(dark,x,y,z,5.92,1.64,.23);
+    box(steel,x,y+.85,z,6.04,.1,.49);
+    box(paint,x-2.12,y,z+.13,1.43,1.41,.05);
+    box(paint,x+.77,y-.59,z+.13,4.02,.1,.05);
+    stencil('0'+(index+1),dark,x-2.12,y,z+.17,1.73);
+    stencil('BAY '+name,ivory,x+.77,y+.06,z+.14,4.16);
+  }
+
+  function landing(root) {
+    // A striped windsock over the western post breaks up the crane skyline.
+    const [,cx,y]=wayfinding[0];
+    const x=cx-2.45, h=y+3.1, z=-24.9;
+    drum(steel,x,y+1.55,z,.091,3.6);
+    box(iron,x,y+.84,z+.26,.42,.2,.76);
+    drum(orange,x,h,z,.16,.49);
+    for (const s of sides) link(iron,[x,h,z],[x-.81,h+s*.49,z],.034);
+    const tilt=.18;
+    for(let i=0;i<5;i++) {
+      const r=.53-.061*i, t=(i+.5)*.77;
+      const band=new THREE.CylinderGeometry(r-.061,r,.77,16,1,true);
+      add(band,i%2?ivory:orange,[x-.81-t*Math.cos(tilt),h-t*Math.sin(tilt),z],[1,1,1],[0,0,halfPi+tilt]);
+      band.dispose();
+    }
+    finish(root);
   }
 
   function freighter() {
@@ -7215,6 +7289,18 @@ function createSectors(THREE, mergeGeometries, scene, metal, weather) {
 
   function cooling(root) {
     const vents = [];
+    // A dial above the return-line sign reads against the pipe bridge.
+    const [,gx,signY]=wayfinding[2], gy=signY+2.22;
+    drum(teal,gx,signY+1,-24.6,.33,1.18);
+    drum(iron,gx,gy,-24.58,1.38,.56,[halfPi,0,0]);
+    drum(ivory,gx,gy,-24.29,1.21,.08,[halfPi,0,0]);
+    ring(steel,gx,gy,-24.27,1.29,.095);
+    for(let i=-5;i<=5;i++) {
+      const a=i*.42;
+      box(i>3?orange:iron,gx+.99*Math.sin(a),gy+.99*Math.cos(a),-24.23,.091,.24,.05,[0,0,-a]);
+    }
+    link(dark,[gx-.16,gy-.23,-24.17],[gx+.53,gy+.74,-24.17],.066);
+    drum(teal,gx,gy,-24.16,.16,.13,[halfPi,0,0]);
     function tank(x,z,h,r) {
       drum(iron,x,-.45,z,r+1.23,2.5);
       drum(ivory,x,h/2,z,r,h);
@@ -7836,14 +7922,15 @@ function createSectors(THREE, mergeGeometries, scene, metal, weather) {
     {sky:'#c2d3e1',ground:'#425062',ambient:.63,sun:'#d0efff',power:2.75,rim:'#ffbd91',bounce:.45,near:6,far:71,env:.38},
     {sky:'#ffd7b9',ground:'#66444a',ambient:.65,sun:'#ff985d',power:4.32,rim:'#a7d3ff',bounce:.68,near:10,far:111,env:.52},
   ];
-  const builders = [null,terminal,cooling,radar,hangar,reactor];
+  const builders = [landing,terminal,cooling,radar,hangar,reactor];
   let active;
   function set(index) {
     if (!Number.isInteger(index) || index<0 || index>=builders.length) return;
     let next=cache.get(index);
     if (!next) {
       const group = new THREE.Group();
-      const animate=builders[index]?.(group);
+      addWayfinding(index);
+      const animate=builders[index](group);
       next = {group,animate};
       cache.set(index,next);
     }
@@ -8050,7 +8137,7 @@ function buildRobotFactory(THREE, mergeGeometries) {
 
   // Each rigid assembly uses one draw call. Project UVs once in its own space
   // so panel wear follows animated limbs without a triplanar fragment shader.
-  function assembly(draw, texels = .36) {
+  function assembly(draw, texels = .36, shellSegments = 16) {
     const pieces = [];
     function paint(g, color, formed = false) {
       const pos = g.attributes.position, norm = g.attributes.normal;
@@ -8171,7 +8258,7 @@ function buildRobotFactory(THREE, mergeGeometries) {
     }
     // Cross sections run from the lower rolled edge to the upper return.
     // The last two values cut the skirt on a bias at the sides and front.
-    function shell(color, rows, side=1, segments=16) {
+    function shell(color, rows, side=1, segments=shellSegments) {
       const positions=[], uv=[], colors=[], indices=[];
       const base = new THREE.Color(color), rim = new THREE.Color(edge);
       const stride = segments+1;
@@ -8914,6 +9001,7 @@ function buildRobotFactory(THREE, mergeGeometries) {
     const z = heavy ? 2.05 : seeker ? .34 : air ? .44 : .43;
     const r = heavy ? 1.1 : seeker ? .17 : air ? .22 : .215;
     const scale = heavy ? 1 : .195;
+    const shellSegments = kind === 'boss' ? 28 : 16;
     const hip = y - 1.95 * scale;
     const shoulder = y + .87 * scale;
     const body = assembly(parts => {
@@ -8944,7 +9032,7 @@ function buildRobotFactory(THREE, mergeGeometries) {
             cr*.313,cr*.123,cr*.083,0,0,-a);
         }
       }
-    }, air ? 1.92 : .41);
+    }, air ? 1.92 : .41, shellSegments);
     if (!air && !heavy) body.scale(scale,scale,scale).translate(0,y-5.55*scale,z-2.05*scale);
     const lights = lensWindow(r);
     const limb = assembly(({panel,flank,plate,box,joint,axle,rod,hub,bolt,shell,hose}) => {
@@ -9136,7 +9224,7 @@ function buildRobotFactory(THREE, mergeGeometries) {
         box(brute?black:yellow,1.331,-3.089,1.086,.36,.177,.086,-.23,.225,-.149);
         bolt(1.26,-2.503,.989,.078);
       }
-    },air ? 1.92 : .41);
+    },air ? 1.92 : .41, shellSegments);
     const leg = air ? null : assembly(({panel,box,rod,joint,bolt,shell,hose}) => {
       joint(black,.028,-.054,0,.442,1.01);
       rod(dark,[.032,-.113,0],[.245,-1.524,.226],.487);
@@ -9208,7 +9296,7 @@ function buildRobotFactory(THREE, mergeGeometries) {
           for (let i=0; i<3; i++) box(black,x-.136+i*.136,-3.529,1.202,.038,.063,.023,0,0,-.14);
         }
       }
-    });
+    }, .36, shellSegments);
     if (!air) {
       limb.scale(scale,heavy ? 1 : .218,scale);
       leg.scale(scale,hip/3.6,scale);
@@ -9453,11 +9541,11 @@ function createGauntlet(THREE, mergeGeometries) {
   const sleeve = new THREE.Group();
   const instrument = new THREE.Group();
   const hand = new THREE.Group();
-  const bodies = Array.from({length:5}, () => new THREE.Group());
-  const [tide, nova, aurora, arc, blade] = bodies;
-  const capacities = [36,8,18,12,0];
-  const hues = [0x29e8ff,0xff5823,0xb45cff,0x258dff,0x0cecff];
-  const highlights = ['#99fcff','#ffca75','#e6c2ff','#9adfff','#9effff'];
+  const bodies = Array.from({length:6}, () => new THREE.Group());
+  const [tide, nova, aurora, arc, blade, carbine] = bodies;
+  const capacities = [36,8,18,12,0,24];
+  const hues = [0x29e8ff,0xff5823,0xb45cff,0x258dff,0x0cecff,0x42ffbd];
+  const highlights = ['#99fcff','#ffca75','#e6c2ff','#9adfff','#9effff','#9bffdd'];
   scene.add(mount);
   mount.add(housing);
   housing.add(cassette, sleeve, instrument, hand, ...bodies);
@@ -9904,6 +9992,56 @@ function createGauntlet(THREE, mergeGeometries) {
   mantle(teal,-.167,-.026,.248);
   finish(tide);
   const ventLight = glow(tide,teal,0,1.29,.334,.43,.23);
+
+  // A low ceramic bridge spans the two exposed induction rails. The light
+  // travels along the rails using the same local-space shader as the cuff.
+  const marine=0x13635f;
+  materials.set(marine,enamel);
+  shell(ink,0,.28,.014,.69,.94,.594,.155,.023);
+  shell(marine,0,.08,.034,.75,.415,.622,.15,.026);
+  shell(ivory,0,.451,.04,.787,.356,.633,.126,.024);
+  shell(ink,0,.633,.04,.774,.039,.612,.115);
+  shell(orange,0,.656,.04,.75,.016,.598,.11,.004);
+  mantle(teal,-.164,-.018,.254);
+  rod(ink,0,1.116,.108,.169,.999);
+  rod(teal,0,1.044,.108,.172,.736);
+  for(let i=0;i<7;i++) {
+    const y=.748+.102*i;
+    rod(i%3 ? graphite : marine,0,y,.108,.194,.043);
+    ring(ink,0,y+.021,.108,.19,.012);
+  }
+  rod(marine,0,1.511,.108,.212,.22);
+  ring(copper,0,1.453,.108,.207,.014);
+  ring(ivory,0,1.564,.108,.212,.026);
+  lightWell(0,1.622,.108,.194,teal);
+  for(const side of [-1,1]) {
+    const x=side*.262;
+    shell(ink,x,1.008,.068,.168,.864,.338,.044);
+    shell(ivory,x,1.02,.106,.178,.798,.328,.057,.014);
+    shell(marine,x,1.36,.105,.19,.181,.351,.052);
+    track(side,.35,.955,.115,.512,.176);
+    for(let i=0;i<5;i++) {
+      box(teal,side*.362,.805+i*.072,.111,.009,.033,.092,-.32);
+      box(graphite,side*.37,.827+i*.072,.117,.012,.019,.121,-.32);
+    }
+    plate(ink,x,.975,.276,.119,.558,.024,.032,.007);
+    plate(teal,x,.975,.29,.042,.476,.008,.02,.002);
+    for(const y of [.74,1.209,1.373]) rivet(x,y,.292,.016);
+    flank(marine,side,.381,.21,.035,.507,.39,.071);
+    inspection(side,.421,.257,.067,.301,.144,teal);
+    for(let i=0;i<3;i++) box(i===0 ? orange : alloy,side*.424,.08+i*.052,-.109,.019,.03,.074,-.41);
+    cord(copper,.019,[[side*.278,.144,.281],[side*.333,.226,.33],[side*.306,.428,.368],[side*.291,.549,.343]]);
+  }
+  plate(marine,0,.354,.348,.45,.635,.071,.08,.014);
+  plate(ink,0,.353,.393,.39,.523,.036,.07,.009);
+  plate(lens,0,.353,.413,.335,.464,.014,.056,.004);
+  for(let i=0;i<5;i++) box(i===4 ? amber : teal,0,.202+i*.074,.423,.198-.026*i,.027,.008);
+  for(const side of [-1,1]) {
+    shell(gunmetal,side*.113,1.471,.343,.055,.128,.135,.019,.007);
+    box(teal,side*.113,1.406,.379,.024,.006,.042);
+  }
+  finish(carbine);
+  const induction = glow(carbine,0x50ffbf,0,1.09,.29,.396,.24);
 
   // The star floats inside a split pair of ceramic shoulders. The inner and
   // outer orbits precess on different axes, independently of the carrier.
@@ -10427,6 +10565,13 @@ function createGauntlet(THREE, mergeGeometries) {
   screen.rotation.x = rake;
   screen.position.copy(glassCenter);
   instrument.add(screen);
+  // A recessed status strip and ribbed edge are visible on every gun
+  // when the pilot lifts the display to inspect the housing.
+  for (const side of [-1,1]) {
+    bezel(ink,side*.198,-.139,-.008,.085,.022,.024);
+    for (let i=0;i<3;i++) bezel(i===0 ? teal : alloy,side*(.175+i*.022),-.139,.006,.013,.012,.006);
+    for (let i=0;i<4;i++) bezel(gunmetal,side*.312,-.072+i*.047,-.058,.02,.022,.078);
+  }
   finish(instrument);
   let previousAmmo = -1, previousCapacity = 0, previousSlot = -1;
   function updatePanel(ammo,capacity,slot) {
@@ -10614,7 +10759,8 @@ function createGauntlet(THREE, mergeGeometries) {
   housing.add(flash,panelLight);
   const burst = glow(pulse,teal,0,.02,.06,1.18,.83);
   const tips = [new THREE.Vector3(0,1.537,.042), new THREE.Vector3(0,1.748,.374),
-    new THREE.Vector3(0,2.235,.336),new THREE.Vector3(0,1.163,.197),new THREE.Vector3(edgeX(1),0,2.066)];
+    new THREE.Vector3(0,2.235,.336),new THREE.Vector3(0,1.163,.197),new THREE.Vector3(edgeX(1),0,2.066),
+    new THREE.Vector3(0,1.647,.108)];
   const muzzle = new THREE.Vector2();
   const projected = new THREE.Vector3();
   const {clamp,lerp,smoothstep} = THREE.MathUtils;
@@ -10695,8 +10841,9 @@ function createGauntlet(THREE, mergeGeometries) {
     const compact = slot === 3;
     (slot===4 ? mount : housing).add(sleeve);
     sleeve.rotation.set(0,0,0);
-    sleeve.scale.setScalar(slot>=3 ? .626 : 1);
-    sleeve.position.set(0,slot>=3 ? -.106 : 0,slot>=3 ? -.169 : 0);
+    const handheld = compact || slot===4;
+    sleeve.scale.setScalar(handheld ? .626 : 1);
+    sleeve.position.set(0,handheld ? -.106 : 0,handheld ? -.169 : 0);
     (compact ? arc : housing).add(instrument);
     instrument.scale.setScalar(compact ? .755 : 1);
     instrument.position.set(0,compact ? -.029 : 0,compact ? .034 : 0);
@@ -10713,12 +10860,12 @@ function createGauntlet(THREE, mergeGeometries) {
   }
 
   function pose({time=0, dt=1/60, aspect=16/9, moving=0, sprinting=0, aim=0, reload=0, recoil=0, slot=0,
-    capacity=capacities[slot], ammo=capacity, draw=0, swing=0, combo=0, lookX=0, lookY=0,
+    capacity=capacities[slot], ammo=capacity, draw=0, swing=0, combo=0, inspect=0, lookX=0, lookY=0,
     yaw=0, pitch=0, zone=0, lightning=0, preview=false}) {
     equip(slot);
     sleeve.visible=!preview;
-    hand.visible=slot>=3 && !preview;
-    cassette.visible=slot<3 && !preview;
+    hand.visible=(slot===3 || slot===4) && !preview;
+    cassette.visible=!hand.visible && !preview;
     batteryLink.visible=cassette.visible;
     lighting(yaw,pitch,zone,lightning,preview);
     const ratio = Math.max(.28,aspect);
@@ -10795,6 +10942,9 @@ function createGauntlet(THREE, mergeGeometries) {
       flash.position.copy(pulse.position);
       flash.position.z+=.344;
       cell.material.opacity=.38+.08*Math.sin(time*5.6)+kick*.57;
+    } else if (slot===5) {
+      induction.position.y=.76+.6*(.5+.5*Math.sin(time*3.1));
+      induction.material.opacity=.20+.07*Math.sin(time*6.2)+.48*kick;
     } else {
       if (!preview) slash(swing,combo,-(.29+.14*run)*narrow);
       edgeGleam.material.opacity=.47+.12*Math.sin(time*4.77)+.46*Math.sin(Math.PI*swing);
@@ -10805,6 +10955,20 @@ function createGauntlet(THREE, mergeGeometries) {
       mount.rotation.set(0,0,0);
       housing.rotation.set(0,0,0);
       return;
+    }
+    if (inspect>0 && slot!==4) {
+      // Pose the whole arm in camera space. Keep the barrel inside the frame
+      // on portrait screens and ease through two distinct viewing angles.
+      const lift=smoothstep(inspect,0,.29)*(1-smoothstep(inspect,.69,1));
+      const turnOver=smoothstep(inspect,.27,.68);
+      const reach=slot===2 ? 1.17 : slot===3 ? .65 : .89;
+      mount.position.x=lerp(mount.position.x,Math.min(right*.56,reach*.62),lift);
+      mount.position.y=lerp(mount.position.y,-.36+.055*turnOver,lift);
+      mount.position.z-=lift*(.36+.57*narrow);
+      mount.rotation.y+=lift*(.96-.28*turnOver)*Math.min(1,.22+ratio*.72);
+      mount.rotation.x+=lift*(.17-.11*turnOver);
+      housing.rotation.y+=lift*(.68-1.16*turnOver);
+      panelLight.intensity+=.06*lift;
     }
     housing.updateWorldMatrix(true,false);
     projected.copy(pulse.position).applyMatrix4(housing.matrixWorld).project(camera);
@@ -11859,12 +12023,19 @@ function createEffects(THREE, scene) {
   const addBeam = pool(6, () => ({
     center: new THREE.Vector3(), rotation: new THREE.Quaternion()
   }), drawBeam, beamGlow, beamCore);
-  const colors = [new THREE.Color(0x3bd6ff), new THREE.Color(0xff731d), new THREE.Color(0xb65aff), new THREE.Color(0x499fff)];
+  const beamStyles = [
+    {color:new THREE.Color(0x3bd6ff), life:.082, width:1},
+    {color:new THREE.Color(0xff731d), life:.168, width:3.3},
+    {color:new THREE.Color(0xb65aff), life:.192, width:1.9},
+    {color:new THREE.Color(0x499fff), life:.11, width:1.04},
+    null, // The energy blade has its own sweep effect.
+    {color:new THREE.Color(0x63ffc5), life:.11, width:1.25}
+  ];
 
   function drawBeam(entry, t) {
     const fade = (1 - t) ** 3;
     const width = entry.width * (1 - t * .52);
-    const color = colors[entry.slot];
+    const {color} = entry.style;
     place(beamGlow, entry.index, entry.center, entry.rotation, .032 * width, entry.length,
       color.r*.22*fade, color.g*.22*fade, color.b*.22*fade);
     place(beamCore, entry.index, entry.center, entry.rotation, .011 * width, entry.length,
@@ -11874,9 +12045,11 @@ function createEffects(THREE, scene) {
   function beam(start, end,slot=0) {
     const length = direction.subVectors(end, start).length();
     if (length < .01) return;
-    const entry = addBeam([.082,.168,.192,.11][slot]);
-    entry.slot=slot;
-    entry.width=[1,3.3,1.9,1.04][slot];
+    const style = beamStyles[slot];
+    if (!style) return;
+    const entry = addBeam(style.life);
+    entry.style=style;
+    entry.width=style.width;
     entry.center.addVectors(start, end).multiplyScalar(.5);
     entry.rotation.setFromUnitVectors(up, direction.multiplyScalar(1 / length));
     entry.length = length;
@@ -13823,23 +13996,29 @@ const gear = [
   {name:'熔星重炮',type:'主武器',color:'#ff8441',capacity:8,period:.56,charge:1.52,damage:155,critical:310,boss:136,weak:234,sound:'nova',text:'炽热星核在落点爆开，同时灼伤附近的机群。'},
   {name:'极光光束',type:'主武器',color:'#cd92ff',capacity:18,period:.245,charge:1.26,damage:76,critical:152,boss:54,weak:104,sound:'aurora',text:'凝聚紫色光束，穿透同一直线上的机甲。'},
   {name:'弧光短铳',type:'副武器',color:'#73beff',capacity:12,period:.182,charge:.67,damage:49,critical:106,boss:40,weak:72,sound:'spark',text:'换电迅速，每三次发射会引出一道跳跃电弧。'},
-  {name:'裂潮光刃',type:'近战武器',color:'#7effed',capacity:0,period:.49,charge:0,sound:'swing',text:'左右交替挥斩，横扫身前的敌人，无需换电。'}
+  {name:'裂潮光刃',type:'近战武器',color:'#7effed',capacity:0,period:.49,charge:0,sound:'swing',text:'左右交替挥斩，横扫身前的敌人，无需换电。'},
+  {name:'潮汐卡宾枪',type:'主武器',color:'#69f6bb',capacity:24,period:.162,charge:1.04,damage:52,critical:112,boss:36,weak:69,sound:'pulse',text:'紧凑的救援型能量卡宾枪。射速低于潮汐脉冲，但单发威力更高。'}
 ];
 const startSlot = () => Number.isInteger(preferences.slot) && gear[preferences.slot] ? preferences.slot : 0;
-const equipTime=.26;
+const equipTime=.26, inspectDuration=1.65;
+function inspectGear() {
+  const p=player;
+  if (status!=='active' || sceneLeft || !gear[p.slot]?.capacity || p.reload || p.drawTime || p.aim>.25 || p.sprinting || p.inspectTime) return;
+  p.inspectTime=inspectDuration;
+}
 function prepareGear(fresh) {
   const slot = fresh ? startSlot() : player.nextSlot;
   player.cells=gear.map(item=>item.capacity);
   player.slot=player.nextSlot=slot;
   player.ammo=player.cells[slot];
-  player.drawTime=player.swingTime=player.combo=player.arcCount=0;
+  player.drawTime=player.swingTime=player.combo=player.arcCount=player.inspectTime=0;
   player.slashPending=false;
 }
 function switchGear(slot) {
   const p=player;
   if (status!=='active' || !gear[slot] || slot===p.nextSlot) return;
   p.nextSlot=slot;
-  p.reload=p.swingTime=p.recoil=0;
+  p.reload=p.swingTime=p.recoil=p.inspectTime=0;
   p.slashPending=false;
   p.drawTime=equipTime;
   sound.effect('switch');
@@ -13886,7 +14065,7 @@ function bindArmory() {
     $('equipBtn').disabled=slot===startSlot();
     $('equipBtn').textContent=slot===startSlot() ? '已装备' : '设为初始武器';
     if(slot===4) { anchor.set(-.08,0,.8); camera.up.set(1,0,0); }
-    else {anchor.set(0,[.49,.53,.87,.42][slot],[.05,.17,.06,.08][slot]); camera.up.set(0,0,1);}
+    else {anchor.set(0,[.49,.53,.87,.42,0,.51][slot],[.05,.17,.06,.08,0,.10][slot]); camera.up.set(0,0,1);}
   }
   function paint(now) {
     if(!dialog.open) return;
@@ -13909,7 +14088,7 @@ function bindArmory() {
     if(slot===4) view.set(.31,-1,-.22);
     else view.set(-.81,-.51,.42);
     view.applyAxisAngle(camera.up,angle+.18*Math.sin(t*.65));
-    const distance=[3.28,4.08,4.37,2.92,3.6][slot]*Math.max(1,1.64/camera.aspect);
+    const distance=[3.28,4.08,4.37,2.92,3.6,3.35][slot]*Math.max(1,1.64/camera.aspect);
     camera.position.copy(anchor).addScaledVector(view,distance);
     camera.lookAt(anchor);
     renderer.setClearColor(0,0);
@@ -13948,10 +14127,10 @@ function bindArmory() {
   };
   dialog.onkeydown=e=>{
     const number=Number(e.key);
-    if (number>=1 && number<=5) select(number-1);
+    if (Number.isInteger(number) && number>=1 && number<=gear.length) select(number-1);
     if (e.key==='ArrowDown' || e.key==='ArrowUp') {
       e.preventDefault();
-      select((slot+(e.key==='ArrowDown'?1:4))%5);
+      select((slot+(e.key==='ArrowDown'?1:gear.length-1))%gear.length);
       list.children[slot].focus();
     }
   };
@@ -14106,6 +14285,7 @@ async function deploy(save) {
 function pauseGame() {
   if (status!=='active') return;
   status='paused';
+  player.inspectTime=0;
   syncSpeech();
   $('chapter').classList.add('suspended');
   controls.release();
@@ -14190,6 +14370,7 @@ function useShield() {
 const reloadDuration = () => gear[player.slot].charge*(zone>=4 ? .73 : 1);
 function reload() {
   if (status!=='active' || player.ammo>=gear[player.slot].capacity || player.reload>0 || player.drawTime>0) return;
+  player.inspectTime=0;
   player.reload=reloadDuration();
   sound.effect('reload');
 }
@@ -14219,6 +14400,7 @@ function movePlayer(dt,input) {
   p.pitch=clamp(p.pitch+input.tilt*turnSpeed*.77,-1.38,1.38);
   const len=Math.hypot(input.x,input.z);
   p.sprinting=!!input.sprint && len>.2 && p.aim<.35 && !input.fire;
+  p.inspectTime=input.fire || input.aim || p.sprinting ? 0 : Math.max(0,p.inspectTime-dt);
   p.moving=lerp(p.moving, Math.min(1,len),1-Math.exp(-12*dt));
   const stride=dt*(p.sprinting ? 8.65 : 5.55-p.aim*2.4)/Math.max(len,1);
   const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
@@ -14251,6 +14433,7 @@ function updateWeapon(dt) {
     yaw:p.yaw,pitch:p.pitch,zone,lightning:arena.atmosphere.lightning,
     slot:p.slot,capacity:gear[p.slot].capacity,draw:Math.sin(Math.PI*p.drawTime/equipTime),combo:p.combo,
     swing:p.swingTime ? 1-p.swingTime/p.swingDuration : 0,
+    inspect:p.inspectTime ? 1-p.inspectTime/inspectDuration : 0,
     aim:p.aim,reload:p.reload ? 1-p.reload/reloadDuration() : 0,recoil:p.recoil,ammo:p.ammo,lookX:lastX,lookY:lastY});
 }
 
@@ -14279,7 +14462,7 @@ function renderGame(dt) {
   const charging = player.reload ? '正在更换电池' : low && !touch ? 'R　更换电池' : '';
   let guidance='';
   if (time<7) guidance=touch ? '左侧移动　右侧滑动转向　按住准星攻击' : 'WASD　移动　　左键　攻击　　右键　瞄准';
-  else if (time<14) guidance=touch ? '轻触切换轮换武器　护盾可抵消伤害' : '1 – 5　切换武器　　Q　护盾　　H　操作指南';
+  else if (time<14) guidance=touch ? '轻触切换轮换武器　护盾可抵消伤害' : '1 – 6　切换武器　　K　检视　　Q　护盾';
   hud.render({camera,player,enemies,mission,boss,notice,warning,guidance,charging,item,upgrade:zone ? campaign[zone].perk : '',touch,aimTarget:traceShot()[0]?.enemy});
 }
 
@@ -15117,8 +15300,8 @@ function createInput() {
   const drags = new Map();
   const gameKeys = new Set([
     'KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space','KeyR','KeyQ',
-    'KeyJ','KeyK','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyP','KeyH','Escape',
-    'Digit1','Digit2','Digit3','Digit4','Digit5','Numpad1','Numpad2','Numpad3','Numpad4','Numpad5'
+    'KeyJ','KeyK','KeyZ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyP','KeyH','Escape',
+    ...gear.flatMap((_,i)=>['Digit'+(i+1),'Numpad'+(i+1)])
   ]);
   let stickId = null, fireId = null, axisX = 0, axisZ = 0;
   let primary = false, secondary = false, tapped = false;
@@ -15243,7 +15426,7 @@ function createInput() {
       else if (e.code==='KeyP' || e.code==='Escape') pauseGame();
       return;
     }
-    if (/^(Digit|Numpad)[1-5]$/.test(e.code)) return switchGear(Number(e.code.slice(-1))-1);
+    if (/^(Digit|Numpad)\d$/.test(e.code)) return switchGear(Number(e.code.slice(-1))-1);
     keys.add(e.code);
     switch (e.code) {
       case 'KeyP': case 'Escape': pauseGame(); break;
@@ -15252,6 +15435,7 @@ function createInput() {
       case 'KeyQ': useShield(); break;
       case 'KeyR': reload(); break;
       case 'KeyJ': tapped = true; break;
+      case 'KeyK': inspectGear(); break;
     }
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
@@ -15364,7 +15548,7 @@ function createInput() {
       turn: keys.has('ArrowRight') - keys.has('ArrowLeft'),
       tilt: keys.has('ArrowUp') - keys.has('ArrowDown'),
       fire,
-      aim: secondary || keys.has('KeyK'),
+      aim: secondary || keys.has('KeyZ'),
       sprint: keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(axisX,axisZ) > .85
     };
   }

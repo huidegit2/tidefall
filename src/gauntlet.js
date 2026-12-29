@@ -7,11 +7,11 @@ export function createGauntlet(THREE, mergeGeometries) {
   const sleeve = new THREE.Group();
   const instrument = new THREE.Group();
   const hand = new THREE.Group();
-  const bodies = Array.from({length:5}, () => new THREE.Group());
-  const [tide, nova, aurora, arc, blade] = bodies;
-  const capacities = [36,8,18,12,0];
-  const hues = [0x29e8ff,0xff5823,0xb45cff,0x258dff,0x0cecff];
-  const highlights = ['#99fcff','#ffca75','#e6c2ff','#9adfff','#9effff'];
+  const bodies = Array.from({length:6}, () => new THREE.Group());
+  const [tide, nova, aurora, arc, blade, carbine] = bodies;
+  const capacities = [36,8,18,12,0,24];
+  const hues = [0x29e8ff,0xff5823,0xb45cff,0x258dff,0x0cecff,0x42ffbd];
+  const highlights = ['#99fcff','#ffca75','#e6c2ff','#9adfff','#9effff','#9bffdd'];
   scene.add(mount);
   mount.add(housing);
   housing.add(cassette, sleeve, instrument, hand, ...bodies);
@@ -458,6 +458,56 @@ export function createGauntlet(THREE, mergeGeometries) {
   mantle(teal,-.167,-.026,.248);
   finish(tide);
   const ventLight = glow(tide,teal,0,1.29,.334,.43,.23);
+
+  // A low ceramic bridge spans the two exposed induction rails. The light
+  // travels along the rails using the same local-space shader as the cuff.
+  const marine=0x13635f;
+  materials.set(marine,enamel);
+  shell(ink,0,.28,.014,.69,.94,.594,.155,.023);
+  shell(marine,0,.08,.034,.75,.415,.622,.15,.026);
+  shell(ivory,0,.451,.04,.787,.356,.633,.126,.024);
+  shell(ink,0,.633,.04,.774,.039,.612,.115);
+  shell(orange,0,.656,.04,.75,.016,.598,.11,.004);
+  mantle(teal,-.164,-.018,.254);
+  rod(ink,0,1.116,.108,.169,.999);
+  rod(teal,0,1.044,.108,.172,.736);
+  for(let i=0;i<7;i++) {
+    const y=.748+.102*i;
+    rod(i%3 ? graphite : marine,0,y,.108,.194,.043);
+    ring(ink,0,y+.021,.108,.19,.012);
+  }
+  rod(marine,0,1.511,.108,.212,.22);
+  ring(copper,0,1.453,.108,.207,.014);
+  ring(ivory,0,1.564,.108,.212,.026);
+  lightWell(0,1.622,.108,.194,teal);
+  for(const side of [-1,1]) {
+    const x=side*.262;
+    shell(ink,x,1.008,.068,.168,.864,.338,.044);
+    shell(ivory,x,1.02,.106,.178,.798,.328,.057,.014);
+    shell(marine,x,1.36,.105,.19,.181,.351,.052);
+    track(side,.35,.955,.115,.512,.176);
+    for(let i=0;i<5;i++) {
+      box(teal,side*.362,.805+i*.072,.111,.009,.033,.092,-.32);
+      box(graphite,side*.37,.827+i*.072,.117,.012,.019,.121,-.32);
+    }
+    plate(ink,x,.975,.276,.119,.558,.024,.032,.007);
+    plate(teal,x,.975,.29,.042,.476,.008,.02,.002);
+    for(const y of [.74,1.209,1.373]) rivet(x,y,.292,.016);
+    flank(marine,side,.381,.21,.035,.507,.39,.071);
+    inspection(side,.421,.257,.067,.301,.144,teal);
+    for(let i=0;i<3;i++) box(i===0 ? orange : alloy,side*.424,.08+i*.052,-.109,.019,.03,.074,-.41);
+    cord(copper,.019,[[side*.278,.144,.281],[side*.333,.226,.33],[side*.306,.428,.368],[side*.291,.549,.343]]);
+  }
+  plate(marine,0,.354,.348,.45,.635,.071,.08,.014);
+  plate(ink,0,.353,.393,.39,.523,.036,.07,.009);
+  plate(lens,0,.353,.413,.335,.464,.014,.056,.004);
+  for(let i=0;i<5;i++) box(i===4 ? amber : teal,0,.202+i*.074,.423,.198-.026*i,.027,.008);
+  for(const side of [-1,1]) {
+    shell(gunmetal,side*.113,1.471,.343,.055,.128,.135,.019,.007);
+    box(teal,side*.113,1.406,.379,.024,.006,.042);
+  }
+  finish(carbine);
+  const induction = glow(carbine,0x50ffbf,0,1.09,.29,.396,.24);
 
   // The star floats inside a split pair of ceramic shoulders. The inner and
   // outer orbits precess on different axes, independently of the carrier.
@@ -981,6 +1031,13 @@ export function createGauntlet(THREE, mergeGeometries) {
   screen.rotation.x = rake;
   screen.position.copy(glassCenter);
   instrument.add(screen);
+  // A recessed status strip and ribbed edge are visible on every gun
+  // when the pilot lifts the display to inspect the housing.
+  for (const side of [-1,1]) {
+    bezel(ink,side*.198,-.139,-.008,.085,.022,.024);
+    for (let i=0;i<3;i++) bezel(i===0 ? teal : alloy,side*(.175+i*.022),-.139,.006,.013,.012,.006);
+    for (let i=0;i<4;i++) bezel(gunmetal,side*.312,-.072+i*.047,-.058,.02,.022,.078);
+  }
   finish(instrument);
   let previousAmmo = -1, previousCapacity = 0, previousSlot = -1;
   function updatePanel(ammo,capacity,slot) {
@@ -1168,7 +1225,8 @@ export function createGauntlet(THREE, mergeGeometries) {
   housing.add(flash,panelLight);
   const burst = glow(pulse,teal,0,.02,.06,1.18,.83);
   const tips = [new THREE.Vector3(0,1.537,.042), new THREE.Vector3(0,1.748,.374),
-    new THREE.Vector3(0,2.235,.336),new THREE.Vector3(0,1.163,.197),new THREE.Vector3(edgeX(1),0,2.066)];
+    new THREE.Vector3(0,2.235,.336),new THREE.Vector3(0,1.163,.197),new THREE.Vector3(edgeX(1),0,2.066),
+    new THREE.Vector3(0,1.647,.108)];
   const muzzle = new THREE.Vector2();
   const projected = new THREE.Vector3();
   const {clamp,lerp,smoothstep} = THREE.MathUtils;
@@ -1249,8 +1307,9 @@ export function createGauntlet(THREE, mergeGeometries) {
     const compact = slot === 3;
     (slot===4 ? mount : housing).add(sleeve);
     sleeve.rotation.set(0,0,0);
-    sleeve.scale.setScalar(slot>=3 ? .626 : 1);
-    sleeve.position.set(0,slot>=3 ? -.106 : 0,slot>=3 ? -.169 : 0);
+    const handheld = compact || slot===4;
+    sleeve.scale.setScalar(handheld ? .626 : 1);
+    sleeve.position.set(0,handheld ? -.106 : 0,handheld ? -.169 : 0);
     (compact ? arc : housing).add(instrument);
     instrument.scale.setScalar(compact ? .755 : 1);
     instrument.position.set(0,compact ? -.029 : 0,compact ? .034 : 0);
@@ -1267,19 +1326,20 @@ export function createGauntlet(THREE, mergeGeometries) {
   }
 
   function pose({time=0, dt=1/60, aspect=16/9, moving=0, sprinting=0, aim=0, reload=0, recoil=0, slot=0,
-    capacity=capacities[slot], ammo=capacity, draw=0, swing=0, combo=0, lookX=0, lookY=0,
+    capacity=capacities[slot], ammo=capacity, draw=0, swing=0, combo=0, inspect=0, ultimate=0, ultimateCharge=0, lookX=0, lookY=0,
     yaw=0, pitch=0, zone=0, lightning=0, preview=false}) {
     equip(slot);
     sleeve.visible=!preview;
-    hand.visible=slot>=3 && !preview;
-    cassette.visible=slot<3 && !preview;
+    hand.visible=(slot===3 || slot===4) && !preview;
+    cassette.visible=!hand.visible && !preview;
     batteryLink.visible=cassette.visible;
     lighting(yaw,pitch,zone,lightning,preview);
     const ratio = Math.max(.28,aspect);
     const focus = slot===4 ? 0 : clamp(aim,0,1);
     const kick = clamp(recoil,0,1);
     current.time.value=time;
-    current.pulse.value=slot===4 ? Math.sin(Math.PI*swing) : kick;
+    const overdrive=clamp(ultimate/2.8,0,1);
+    current.pulse.value=(slot===4 ? Math.sin(Math.PI*swing) : kick)+overdrive*.9;
     const run = clamp(Number(sprinting),0,1);
     const lower = clamp(draw,0,1);
     const narrow = 1-smoothstep(ratio,.65,1.67);
@@ -1321,7 +1381,7 @@ export function createGauntlet(THREE, mergeGeometries) {
     pulse.visible = kick > .54 && slot!==4;
     pulse.scale.setScalar((.55+.71*kick)*(slot===1 ? 1.41 : slot===3 ? .631 : 1));
     flash.intensity = 1.9*kick*kick + .033;
-    panelLight.intensity = .034;
+    panelLight.intensity = .034+overdrive*.16;
     if (slot!==4) updatePanel(ammo,capacity,slot);
     if (slot===0) {
       ventLight.material.opacity = .27+.093*Math.sin(time*3.3)+.37*kick;
@@ -1349,6 +1409,9 @@ export function createGauntlet(THREE, mergeGeometries) {
       flash.position.copy(pulse.position);
       flash.position.z+=.344;
       cell.material.opacity=.38+.08*Math.sin(time*5.6)+kick*.57;
+    } else if (slot===5) {
+      induction.position.y=.76+.6*(.5+.5*Math.sin(time*3.1));
+      induction.material.opacity=.20+.07*Math.sin(time*6.2)+.48*kick+overdrive*.36;
     } else {
       if (!preview) slash(swing,combo,-(.29+.14*run)*narrow);
       edgeGleam.material.opacity=.47+.12*Math.sin(time*4.77)+.46*Math.sin(Math.PI*swing);
@@ -1359,6 +1422,20 @@ export function createGauntlet(THREE, mergeGeometries) {
       mount.rotation.set(0,0,0);
       housing.rotation.set(0,0,0);
       return;
+    }
+    if (inspect>0 && slot!==4) {
+      // Pose the whole arm in camera space. Keep the barrel inside the frame
+      // on portrait screens and ease through two distinct viewing angles.
+      const lift=smoothstep(inspect,0,.29)*(1-smoothstep(inspect,.69,1));
+      const turnOver=smoothstep(inspect,.27,.68);
+      const reach=slot===2 ? 1.17 : slot===3 ? .65 : .89;
+      mount.position.x=lerp(mount.position.x,Math.min(right*.56,reach*.62),lift);
+      mount.position.y=lerp(mount.position.y,-.36+.055*turnOver,lift);
+      mount.position.z-=lift*(.36+.57*narrow);
+      mount.rotation.y+=lift*(.96-.28*turnOver)*Math.min(1,.22+ratio*.72);
+      mount.rotation.x+=lift*(.17-.11*turnOver);
+      housing.rotation.y+=lift*(.68-1.16*turnOver);
+      panelLight.intensity+=.06*lift;
     }
     housing.updateWorldMatrix(true,false);
     projected.copy(pulse.position).applyMatrix4(housing.matrixWorld).project(camera);

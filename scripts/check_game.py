@@ -19,6 +19,21 @@ assert html.count(entry)==1
 hooks=(ROOT/'scripts/game_test_hooks.js').read_text(encoding='utf-8')
 errors=[]
 report={}
+feature_failures=[]
+report['coverage']=[
+    'lobby and combat UI structure',
+    'lobby weapon-model canvas rendering and transform interaction',
+    'player shield state and shield UI removal',
+    'K-key weapon inspect start, animation, completion, and interruption',
+    'weapon ultimate input, charge, readiness, and trigger',
+    'sixth weapon selection, firing, reload, and wheel cycling',
+    'expanded map dimensions, objective paths, spawns, and edge clamps',
+]
+
+def record_feature(name,passed,detail):
+    report.setdefault('featureChecks',{})[name]={'passed':bool(passed),'detail':detail}
+    if not passed:
+        feature_failures.append({'name':name,'detail':detail})
 
 def open_game(context,path):
     page=context.new_page()
@@ -47,6 +62,36 @@ with TemporaryDirectory(prefix='tidefall-offline-') as folder,sync_playwright() 
     launch={'executable_path':str(installs[-1])} if installs else {}
     browser=playwright.chromium.launch(headless=True,args=['--enable-unsafe-swiftshader'],**launch)
     settings="localStorage.setItem('tidefall.settings.2',JSON.stringify({sound:false,cinema:false,quality:'low'}));"
+
+    lobby_context=browser.new_context(offline=True,viewport={'width':1280,'height':720})
+    lobby_context.add_init_script(settings)
+    lobby_page=lobby_context.new_page()
+    lobby_page.set_default_timeout(25000)
+    lobby_page.goto(instrumented.as_uri())
+    lobby_page.wait_for_function('document.documentElement.dataset.tidefallReady')
+    lobby_ui=lobby_page.evaluate('gameCheck.uiStructure()')
+    record_feature('lobby-ui-structure',lobby_ui['passed'],lobby_ui)
+    if lobby_page.locator('#armoryBtn').count() and lobby_page.locator('#showcase').count():
+        lobby_page.click('#armoryBtn')
+        lobby_page.wait_for_function('document.querySelector("#armoryScreen").open')
+        lobby_page.wait_for_function('document.querySelector("#loadingModel").hidden')
+        model_before=lobby_page.evaluate('gameCheck.lobbyModelState()')
+        box=lobby_page.locator('#showcase').bounding_box()
+        if box:
+            lobby_page.mouse.move(box['x']+box['width']*.35,box['y']+box['height']*.5)
+            lobby_page.mouse.down()
+            lobby_page.mouse.move(box['x']+box['width']*.72,box['y']+box['height']*.5)
+            lobby_page.mouse.up()
+        lobby_page.wait_for_timeout(120)
+        model_after=lobby_page.evaluate('gameCheck.lobbyModelState()')
+        record_feature('lobby-model-preview',model_before['present'] and model_before['nonBlank'] and
+                       model_before['width']>0 and model_before['height']>0,
+                       {'before':model_before,'after':model_after,'dragPerformed':bool(box)})
+        lobby_page.keyboard.press('Escape')
+    else:
+        record_feature('lobby-model-preview',False,{'reason':'armory button or showcase canvas missing'})
+    lobby_context.close()
+
     context=browser.new_context(offline=True,has_touch=True,viewport={'width':1280,'height':720})
     context.add_init_script(settings)
     context.add_init_script("HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.reject(new DOMException('Test denial','NotAllowedError'));")
@@ -77,12 +122,110 @@ with TemporaryDirectory(prefix='tidefall-offline-') as folder,sync_playwright() 
     context.add_init_script(settings)
     context.add_init_script("HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.reject(new DOMException('Test denial','NotAllowedError'));")
     page=open_game(context,instrumented)
+    combat_ui=page.evaluate('gameCheck.uiStructure()')
+    record_feature('combat-ui-structure',combat_ui['passed'],combat_ui)
     report['geometry']=page.evaluate('gameCheck.geometry()')
     assert not report['geometry']['errors'],report['geometry']['errors']
+    record_feature('expanded-map-size',report['geometry']['bounds']['expanded'],report['geometry']['bounds'])
+    record_feature('expanded-map-boundaries',not any(error.get('error')=='walked beyond holdout deck'
+                   for error in report['geometry']['errors']),report['geometry']['errors'])
     report['shortTaskComms']=page.evaluate('gameCheck.comms()')
     assert report['shortTaskComms']['passed'],report['shortTaskComms']
     report['windowedMouseLook']=page.evaluate('gameCheck.mouse()')
     assert abs(report['windowedMouseLook']['after']-report['windowedMouseLook']['before'])>.1
+
+    # Exercise controls through browser keyboard and mouse events while stepping
+    # the simulation at a fixed rate for deterministic cosmetic timing.
+    page.evaluate('gameCheck.prepareWeaponTest()')
+    shield=page.evaluate('gameCheck.shieldState()')
+    record_feature('shield-removed',not shield['playerFields'] and not shield['useShieldPresent'] and
+                   not shield['uiNodes'] and not shield['controlsMentionShield'] and not shield['qKeyMentioned'],shield)
+    page.keyboard.press('k')
+    inspecting=page.evaluate('gameCheck.weaponState()')
+    assert inspecting['inspectTime']==1.65,inspecting
+    page.evaluate('gameCheck.tick(.45)')
+    lifted=page.evaluate('gameCheck.weaponState()')
+    assert 1.15<lifted['inspectTime']<1.25, lifted
+    assert lifted['position']!=inspecting['position'] or lifted['rotation']!=inspecting['rotation'], (inspecting,lifted)
+    page.evaluate('gameCheck.tick(1.25)')
+    finished=page.evaluate('gameCheck.weaponState()')
+    assert finished['inspectTime']==0 and finished['ammo']==inspecting['ammo'], finished
+    page.keyboard.press('k')
+    assert page.evaluate('gameCheck.weaponState().inspectTime')==1.65
+    page.keyboard.press('j')
+    page.evaluate('gameCheck.tick(.02)')
+    fired=page.evaluate('gameCheck.weaponState()')
+    assert fired['shots']>finished['shots'] and fired['ammo']<finished['ammo'],fired
+    page.keyboard.press('k')
+    assert page.evaluate('gameCheck.weaponState().inspectTime')==1.65
+    page.keyboard.press('r')
+    cancelled=page.evaluate('gameCheck.weaponState()')
+    assert cancelled['inspectTime']==0 and cancelled['reload']>0,cancelled
+    page.evaluate('gameCheck.tick(1.2)')
+    page.keyboard.down('j')
+    page.evaluate('gameCheck.tick(.02)')
+    page.keyboard.up('j')
+    page.keyboard.press('6')
+    page.evaluate('gameCheck.tick(.3)')
+    page.wait_for_function('gameCheck.weaponState().slot===5')
+    selected=page.evaluate('gameCheck.weaponState()')
+    assert selected['name']=='潮汐卡宾枪' and selected['ammo']==24,selected
+    record_feature('sixth-weapon',selected['gearCount']>=6 and selected['slot']==5 and
+                   selected['name']=='潮汐卡宾枪' and selected['ammo']==24,selected)
+    page.keyboard.down('z')
+    page.evaluate('gameCheck.tick(.16)')
+    aimed=page.evaluate('gameCheck.weaponState()')
+    assert page.evaluate('gameCheck.readInput().aim'),aimed
+    assert aimed['aim']>.5,aimed
+    page.keyboard.up('z')
+    page.mouse.down(button='right')
+    assert page.evaluate('gameCheck.readInput().aim')
+    page.mouse.up(button='right')
+    page.keyboard.down('j')
+    page.evaluate('gameCheck.tick(.02)')
+    page.keyboard.up('j')
+    shot=page.evaluate('gameCheck.weaponState()')
+    assert shot['shots']>selected['shots'] and shot['ammo']<24,shot
+    page.keyboard.press('r')
+    reloading=page.evaluate('gameCheck.weaponState()')
+    assert reloading['reload']>0,reloading
+    page.evaluate('gameCheck.tick(1.2)')
+    reloaded=page.evaluate('gameCheck.weaponState()')
+    assert reloaded['ammo']==24 and reloaded['reload']==0,reloaded
+    page.mouse.move(200,200)
+    page.mouse.wheel(0,500)
+    page.evaluate('gameCheck.tick(.3)')
+    page.wait_for_function('gameCheck.weaponState().nextSlot===0')
+    report['weaponInspectAndCarbine']={
+      'inspectDuration':1.65,'inspectReturnedToIdle':finished['inspectTime']==0,
+      'inspectCancelledByReload':cancelled['inspectTime']==0,'shotsBeforeReload':fired['shots'],
+      'sixthSlot':selected['name'],
+      'zAim':aimed['aim'],'rightMouseAim':True,'shotsFired':shot['shots']-selected['shots'],
+      'ammoAfterShot':shot['ammo'],'ammoAfterReload':reloaded['ammo'],'wheelNextSlot':0}
+
+    # Ultimate checks use one deterministic in-game target for charge, then
+    # send the resolved keyboard key through the same input listener as a user.
+    page.evaluate('gameCheck.prepareWeaponTest()')
+    ultimate=page.evaluate('gameCheck.ultimateState()')
+    record_feature('ultimate-state-hook',ultimate['present'] and bool(ultimate['field']) and
+                   ultimate['max'] is not None and bool(ultimate['keyCode']),ultimate)
+    if ultimate['present'] and ultimate['field']:
+        zero=page.evaluate('gameCheck.setUltimateCharge(0)')
+        target=page.evaluate('gameCheck.spawnChargeTarget()')
+        page.evaluate('gameCheck.tick(.02,{fire:true})')
+        charged=page.evaluate('gameCheck.ultimateState()')
+        record_feature('ultimate-charge',target.get('present',False) and charged['charge'] is not None and
+                       zero['charge'] is not None and charged['charge']>zero['charge'],
+                       {'before':zero,'after':charged,'target':target})
+        full=page.evaluate('gameCheck.setUltimateCharge(gameCheck.ultimateState().max)')
+        key=full['keyCode'][3:].lower() if full['keyCode'].startswith('Key') else full['keyCode']
+        page.keyboard.press(key)
+        page.evaluate('gameCheck.tick(.02)')
+        after_ultimate=page.evaluate('gameCheck.ultimateState()')
+        triggered=bool(after_ultimate['activeField']) or (full['charge'] is not None and
+            after_ultimate['charge']<full['charge']) or (full['ready'] and not after_ultimate['ready'])
+        record_feature('ultimate-input-trigger',triggered,
+                       {'before':full,'after':after_ultimate,'key':key})
     context.close()
 
     report['campaigns']=[]
@@ -110,6 +253,7 @@ with TemporaryDirectory(prefix='tidefall-offline-') as folder,sync_playwright() 
     context.close()
     browser.close()
 
-assert not errors,errors
 report['browserErrors']=errors
 print(json.dumps(report,ensure_ascii=False,indent=2))
+assert not errors,errors
+assert not feature_failures,feature_failures

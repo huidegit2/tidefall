@@ -23,8 +23,8 @@ function store(key,value) {
 }
 const preferences = {sound:true,motion:true,cinema:true,radio:true,dubbing:true,quality:'auto',sensitivity:100,...readData(prefKey)};
 delete preferences.pilotCover;
-let status = 'menu', checkpoint = null, storm, arena, controls;
-let coverTime = 0, lastDraw = 0, mouseX = 0, mouseY = 0;
+let status = 'menu', checkpoint = null, lobby, arena, controls;
+let lastDraw = 0, mouseX = 0, mouseY = 0;
 // A narrow window or a tap on a convertible PC should not change input modes.
 const hasDigitizer=navigator.maxTouchPoints>0;
 let touch = hasDigitizer && preferences.touchControls===true;
@@ -71,6 +71,7 @@ let activeSector=0;
 function selectSector(index) {
   activeSector=(index+campaign.length)%campaign.length;
   const zone=campaign[activeSector];
+  lobby.showSector(activeSector);
   $('sectorIndex').textContent=fmt(activeSector+1)+' / '+fmt(campaign.length);
   $('sectorArt').src=sectorArtwork[activeSector];
   $('sectorTitle').textContent=zone.name;
@@ -136,14 +137,17 @@ async function fullscreen() {
 }
 
 async function boot() {
-  await Promise.all([$('titleArt').decode(),$('heroArt').decode()]);
-  storm = createStorm($('titleCanvas'),$('titleArt'),$('heroArt'),false);
-  $('titleArt').hidden = true;
+  await sky.decode();
+  arena=createArena();
+  arena.resize();
+  lobby=createLobby();
   syncPreferences();
   checkpoint = loadCheckpoint();
   bindTitle();
   bindArmory();
   refreshTitle();
+  $('titleArt').hidden=true;
+  $('titleStage').classList.add('live');
   $('hideBtn').onclick = $('restoreBtn').onclick = toggleCover;
   $('fullBtn').hidden = !document.fullscreenEnabled;
   $('fullBtn').onclick = fullscreen;
@@ -164,9 +168,9 @@ async function boot() {
   };
   $('skipScene').onclick = endChapter;
   $('radioBtn').onclick = openLog;
-  reducedMotion.addEventListener('change',() => { syncPreferences(); storm.resize(); });
+  reducedMotion.addEventListener('change',() => { syncPreferences(); if (status==='menu') lobby.resize(); });
   $('sensitivity').oninput = e => { preferences.sensitivity = +e.target.value; syncPreferences(); };
-  $('quality').onchange = e => { preferences.quality = e.target.value; syncPreferences(); arena?.resize(); };
+  $('quality').onchange = e => { preferences.quality = e.target.value; syncPreferences(); if(status==='menu') lobby.resize(); else arena.resize(); };
   $('settingsBtn').onclick = $('pauseSettings').onclick = () => show('settings');
   $('identityBtn').onclick = () => show('pilotScreen');
   $('keysBtn').onclick = $('pauseHelp').onclick = () => show('controls');
@@ -190,7 +194,7 @@ async function boot() {
   },true);
   document.querySelectorAll('button').forEach(btn => btn.addEventListener('mouseenter',() => sound.effect('hover')));
   $('titleStage').onpointermove = e => {mouseX = 2*e.clientX/innerWidth-1; mouseY = 2*e.clientY/innerHeight-1;};
-  addEventListener('resize',() => { if (status === 'menu') storm.resize(); arena?.resize(); });
+  addEventListener('resize',() => { if (status === 'menu') lobby.resize(); else arena?.resize(); });
   addEventListener('keydown',event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.code === 'KeyH' && $('controls').open) { $('controls').close(); return; }
@@ -208,14 +212,11 @@ async function boot() {
 
 function frame(now) {
   const gap = (now - lastDraw) / 1000;
-  if (!document.hidden && status === 'menu' && gap >= .022) {
+  if (!document.hidden && status === 'menu' && gap >= .033) {
     const dt = Math.min(.08,gap);
     lastDraw = now;
     sound.update(dt,0);
-    if (preferences.motion && !reducedMotion.matches) {
-      coverTime += dt;
-      storm.update(coverTime,dt,mouseX,mouseY);
-    }
+    if (!document.querySelector('dialog[open]')) lobby.draw(dt);
   } else if (!document.hidden && status === 'active') {
     lastDraw = now;
     advance(Math.min(.24,Math.max(0,gap)));

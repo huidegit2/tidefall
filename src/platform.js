@@ -1,11 +1,28 @@
-﻿export const COVER = [
+﻿// Bounds include the existing deck center so mission start and objective
+// coordinates keep their established world positions.
+export const DECK = Object.freeze({
+  minX: -22.5, maxX: 22.5, minZ: -30, maxZ: 28, width: 45, depth: 58,
+});
+
+export const COVER = [
   [-8, 10, 4.4, 2.3, 2.3],
   [8, 10, 4.4, 2.3, 2.3],
   [-9, -5, 4.6, 2.6, 2.5],
   [9, -5, 4.6, 2.6, 2.5],
   [-14, 3, 2, 3, 1.35],
   [14, 3, 2, 3, 1.35],
+  // Outer service lanes add cover without touching the original routes.
+  [-19.35, 18.2, 3.45, 2.25, 2.15],
+  [19.35, 18.2, 3.45, 2.25, 2.15],
+  [-19.55, -18.6, 3.65, 2.35, 2.2],
+  [19.55, -18.6, 3.65, 2.35, 2.2],
+  [-15.8, 25.0, 2.15, 3.05, 1.35],
+  [15.8, 25.0, 2.15, 3.05, 1.35],
 ];
+const {minX: DECK_MIN_X, maxX: DECK_MAX_X, minZ: DECK_MIN_Z, maxZ: DECK_MAX_Z, width: DECK_WIDTH, depth: DECK_DEPTH} = DECK;
+const DECK_CENTER_Z = (DECK_MIN_Z + DECK_MAX_Z) / 2;
+const DECK_HALF_WIDTH = DECK_WIDTH / 2;
+const DECK_HALF_DEPTH = DECK_DEPTH / 2;
 
 const tau = 2 * Math.PI;
 const sides = [-1, 1];
@@ -45,8 +62,9 @@ function weathering(random) {
 
 function paintDeck(THREE, noise, random) {
   const ctx = surface(2048);
-  // Canvas coordinates match world x and z, with the reactor at the top.
-  ctx.setTransform(2048 / 36, 0, 0, 2048 / 46, 1024, 2048 * 24 / 46);
+  // Canvas coordinates match the expanded world x and z, with the reactor at
+  // the top. The former deck footprint remains intact inside the new lanes.
+  ctx.setTransform(2048 / DECK_WIDTH, 0, 0, 2048 / DECK_DEPTH, 1024, 2048 * -DECK_MIN_Z / DECK_DEPTH);
   const rect = (color, x, z, width, depth) => {
     ctx.fillStyle = color;
     ctx.fillRect(x, z, width, depth);
@@ -60,7 +78,26 @@ function paintDeck(THREE, noise, random) {
   };
   const paint = '#ee8a43';
   const chalk = '#d1d4c9';
+  rect('#101c23', DECK_MIN_X, DECK_MIN_Z, DECK_WIDTH, DECK_DEPTH);
   rect('#17232b', -18, -24, 36, 46);
+  // Reinforced perimeter plates make the added 4.5 m side and 6 m end lanes
+  // read as welded service space instead of an empty texture border.
+  rect('#263a43', DECK_MIN_X, DECK_MIN_Z, DECK_WIDTH, .54);
+  rect('#263a43', DECK_MIN_X, DECK_MAX_Z - .54, DECK_WIDTH, .54);
+  rect('#263a43', DECK_MIN_X, DECK_MIN_Z, .54, DECK_DEPTH);
+  rect('#263a43', DECK_MAX_X - .54, DECK_MIN_Z, .54, DECK_DEPTH);
+  for (const x of [-21.45, -19.75, 19.75, 21.45]) {
+    rect('#1d3039', x - .055, DECK_MIN_Z + .7, .11, DECK_DEPTH - 1.4);
+    for (let z = DECK_MIN_Z + 1.1; z < DECK_MAX_Z - .7; z += 2.35) {
+      rect('#839497', x - .27, z, .54, .035);
+    }
+  }
+  for (const z of [-28.85, -27.15, 25.15, 26.85]) {
+    rect('#1d3039', DECK_MIN_X + .7, z - .055, DECK_WIDTH - 1.4, .11);
+    for (let x = DECK_MIN_X + 1.1; x < DECK_MAX_X - .7; x += 2.35) {
+      rect('#839497', x, z - .27, .035, .54);
+    }
+  }
   for (let row = 0; row < 10; row++) {
     for (let col = 0; col < 15; col++) {
       const x = col * 2.4 - 18;
@@ -81,6 +118,26 @@ function paintDeck(THREE, noise, random) {
         rect('#17242e', x + .69, z + .28, 1, .21);
         for (let j = 0; j < 10; j++) rect('#6c8188', x + .73 + j * .099, z + .29, .026, .19);
       }
+    }
+  }
+  // Raised, bolted floor panels and an amber edge stripe detail the new
+  // perimeter service lanes while keeping the central deck unchanged.
+  for (const side of sides) {
+    for (let z=DECK_MIN_Z+1.35;z<DECK_MAX_Z-1;z+=3.65) {
+      rect('#263a43',side*18.11,z,.035,3.42);
+      rect('#263a43',side*22.36,z,.035,3.42);
+      for (const x of [side*18.72,side*21.72]) {
+        rect('#273a43',x,z,.025,3.42);
+        rect('#77868a',x+.23*side,z+.12,.065,.065);
+        rect('#77868a',x+.23*side,z+3.19,.065,.065);
+      }
+    }
+  }
+  for (const z of [DECK_MIN_Z+.55,DECK_MIN_Z+4.1,DECK_MAX_Z-4.1,DECK_MAX_Z-.55]) {
+    for (let x=DECK_MIN_X+1;x<DECK_MAX_X-.7;x+=3.45) {
+      rect('#263a43',x,z,.025,.035);
+      rect('#77868a',x+.12,z+.22,.065,.065);
+      rect('#77868a',x+3.1,z+.22,.065,.065);
     }
   }
   // Recessed cable channels, safety stripes, position ticks, and maintenance zones.
@@ -112,6 +169,23 @@ function paintDeck(THREE, noise, random) {
       for (let z = start; z < start + length - .3; z += 2.3) rect(chalk, 1.64, z, .25, .06);
     }
     ctx.restore();
+  }
+  // Open scupper channels follow the new perimeter. They stay flush with the
+  // deck and leave the old center lanes and task approach lines untouched.
+  for (const side of sides) {
+    const x = side * 21.18;
+    rect('#0b171d', x - .34, DECK_MIN_Z + .7, .68, DECK_DEPTH - 1.4);
+    rect('#51646c', x - .05, DECK_MIN_Z + .72, .1, DECK_DEPTH - 1.44);
+    for (let z = DECK_MIN_Z + 1.15; z < DECK_MAX_Z - .8; z += .78) {
+      rect('#a06a3e', x - .37, z, .74, .052);
+    }
+  }
+  for (const z of [DECK_MIN_Z + .82, DECK_MAX_Z - .82]) {
+    rect('#0b171d', DECK_MIN_X + .7, z - .34, DECK_WIDTH - 1.4, .68);
+    rect('#51646c', DECK_MIN_X + .72, z - .05, DECK_WIDTH - 1.44, .1);
+    for (let x = DECK_MIN_X + 1.15; x < DECK_MAX_X - .8; x += .78) {
+      rect('#a06a3e', x, z - .37, .052, .74);
+    }
   }
   for (const z of [9.3, 10.15, 11, -11.5, -12.4]) {
     ctx.beginPath();
@@ -196,13 +270,15 @@ function paintDeck(THREE, noise, random) {
   }
   ctx.globalCompositeOperation = 'overlay';
   ctx.globalAlpha = .60;
-  ctx.drawImage(noise, -18, -24, 36, 46);
+  ctx.drawImage(noise, DECK_MIN_X, DECK_MIN_Z, DECK_WIDTH, DECK_DEPTH);
   ctx.globalAlpha = .40;
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) ctx.drawImage(noise, -18 + i * 9, -24 + j * 11.5, 9, 11.5);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+    ctx.drawImage(noise, DECK_MIN_X + i * 9, DECK_MIN_Z + j * 11.6, 9, 11.6);
+  }
   ctx.globalCompositeOperation = 'source-over';
   for (let i = 0; i < 9000; i++) {
     const length = random() ** 5;
-    rect(i % 5 ? '#102432' : '#cad3ce', random() * 36 - 18, random() * 46 - 24, .009 + length * .18, .021 + random() * .035);
+    rect(i % 5 ? '#102432' : '#cad3ce', random() * DECK_WIDTH + DECK_MIN_X, random() * DECK_DEPTH + DECK_MIN_Z, .009 + length * .18, .021 + random() * .035);
   }
   return ctx;
 }
@@ -211,7 +287,7 @@ function paintDeck(THREE, noise, random) {
 // contact occlusion, green and blue carry the two pools of work light.
 function deckMarkings(THREE) {
   const ctx=surface(768);
-  ctx.setTransform(768/36,0,0,768/46,384,768*24/46);
+  ctx.setTransform(768/DECK_WIDTH,0,0,768/DECK_DEPTH,384,768*-DECK_MIN_Z/DECK_DEPTH);
   const map=texture(THREE,ctx,false);
   const decks=['LANDING','FREIGHT','COOLANT','ARRAY','TURBINE','REACTOR'];
   const ids=['H','02','03','04','05','06'];
@@ -234,7 +310,7 @@ function deckMarkings(THREE) {
     previous=zone;
     ctx.globalCompositeOperation='source-over';
     ctx.fillStyle='#000';
-    ctx.fillRect(-18,-24,36,46);
+    ctx.fillRect(DECK_MIN_X,DECK_MIN_Z,DECK_WIDTH,DECK_DEPTH);
     ctx.globalCompositeOperation='screen';
     for (const [x,z,w,d] of COVER) {
       for (const [margin,alpha] of [[1.3,.09],[.75,.18],[.39,.32],[.14,.48]]) {
@@ -265,6 +341,11 @@ function deckMarkings(THREE) {
         }
       } else if (zone===5) {
         for (let j=0;j<4;j++) drawPool(s*18,-20+j*12,9.7,6.6,'#0000fc');
+      }
+      // Perimeter work lights mark the expanded service lanes without
+      // changing the lighting pools used by the original objectives.
+      for (let j=0;j<5;j++) {
+        drawPool(s*21.05, -25.4 + j*12.2, 1.25, 3.7, '#006b7a');
       }
     }
     if (zone===5) drawPool(0,-23.7,16,21,'#0000fb');
@@ -667,25 +748,25 @@ export function createPlatform(THREE, mergeGeometries, scene) {
     batches.clear();
   }
 
-  const deck = new THREE.Mesh(new THREE.PlaneGeometry(36, 46), wetDeck(THREE, noise, random));
+  const deck = new THREE.Mesh(new THREE.PlaneGeometry(DECK_WIDTH, DECK_DEPTH), wetDeck(THREE, noise, random));
   deck.rotation.x = -Math.PI / 2;
-  deck.position.z = -1;
+  deck.position.z = DECK_CENTER_Z;
   deck.receiveShadow = true;
   scene.add(deck);
-  box(dark, [0, -1.03, -1], [36, 2, 46]);
+  box(dark, [0, -1.03, DECK_CENTER_Z], [DECK_WIDTH, 2, DECK_DEPTH]);
   // The walking surface remains a single plane. Welded edge girders, drain
   // scuppers and their gussets sit below it or outside the playable rim.
   for (const s of sides) {
-    box(gunmetal,[s*18.035,-.38,-1],[.11,.62,45.92]);
-    box(steel,[s*18.085,-.13,-1],[.16,.085,45.94]);
-    box(graphite,[s*18.1,-1.74,-1],[.22,.19,45.94]);
-    for(let j=0;j<12;j++) {
-      const z=-22.1+j*3.84;
-      box(black,[s*18.102,-.42,z],[.022,.18,.91]);
-      box(steel,[s*18.12,-.55,z],[.077,.048,1.08]);
-      box(gunmetal,[s*18.12,-1.04,z+1.45],[.2,1.37,.12]);
-      beam(graphite,[s*18.12,-.28,z+1.45],[s*18.12,-1.63,z+2.53],.09,.1);
-      box(redOxide,[s*18.18,-1.05,z+1.45],[.068,.29,.27]);
+    box(gunmetal,[s*(DECK_HALF_WIDTH+.035),-.38,DECK_CENTER_Z],[.11,.62,DECK_DEPTH-.08]);
+    box(steel,[s*(DECK_HALF_WIDTH+.085),-.13,DECK_CENTER_Z],[.16,.085,DECK_DEPTH-.06]);
+    box(graphite,[s*(DECK_HALF_WIDTH+.1),-1.74,DECK_CENTER_Z],[.22,.19,DECK_DEPTH-.06]);
+    for(let j=0;j<15;j++) {
+      const z=DECK_MIN_Z+1.95+j*4.0;
+      box(black,[s*(DECK_HALF_WIDTH+.102),-.42,z],[.022,.18,.91]);
+      box(steel,[s*(DECK_HALF_WIDTH+.12),-.55,z],[.077,.048,1.08]);
+      box(gunmetal,[s*(DECK_HALF_WIDTH+.12),-1.04,z+1.45],[.2,1.37,.12]);
+      beam(graphite,[s*(DECK_HALF_WIDTH+.12),-.28,z+1.45],[s*(DECK_HALF_WIDTH+.12),-1.63,z+2.53],.09,.1);
+      box(redOxide,[s*(DECK_HALF_WIDTH+.18),-1.05,z+1.45],[.068,.29,.27]);
     }
   }
   for (const side of sides) {
@@ -693,18 +774,18 @@ export function createPlatform(THREE, mergeGeometries, scene) {
       box(dark, [side * 5.99, .009, z], [.4, .025, 1.3]);
       box(cyan, [side * 5.99, .025, z], [.105, .014, .94]);
     }
-    box(steel, [side * 17.78, .08, -1], [.34, .24, 46]);
-    box(orange, [side * 17.78, .98, -1], [.09, .08, 45.8]);
-    box(steel, [side * 17.78, .58, -1], [.06, .056, 45.8]);
-    const zEnd = -1 + 22.8 * side;
-    box(steel, [0, .08, zEnd], [35.56, .24, .36]);
-    box(orange, [0, .98, zEnd], [35.56, .08, .09]);
-    box(steel, [0, .58, zEnd], [35.56, .056, .06]);
-    for (let i = -6; i <= 6; i++) {
-      for (const [x, z] of [[side * 17.78, i * 3.8 - 1], [i * 2.96, zEnd]]) {
+    box(steel, [side * (DECK_HALF_WIDTH-.22), .08, DECK_CENTER_Z], [.34, .24, DECK_DEPTH]);
+    box(orange, [side * (DECK_HALF_WIDTH-.22), .98, DECK_CENTER_Z], [.09, .08, DECK_DEPTH-.2]);
+    box(steel, [side * (DECK_HALF_WIDTH-.22), .58, DECK_CENTER_Z], [.06, .056, DECK_DEPTH-.2]);
+    const zEnd = DECK_CENTER_Z + DECK_HALF_DEPTH * side;
+    box(steel, [0, .08, zEnd], [DECK_WIDTH-.44, .24, .36]);
+    box(orange, [0, .98, zEnd], [DECK_WIDTH-.44, .08, .09]);
+    box(steel, [0, .58, zEnd], [DECK_WIDTH-.44, .056, .06]);
+    for (let i = -8; i <= 8; i++) {
+      for (const [x, z] of [[side * (DECK_HALF_WIDTH-.22), i * 3.55 + DECK_CENTER_Z], [i * 2.62, zEnd]]) {
         box(graphite, [x, .47, z], [.15, 1.09, .15]);
         box(i % 3 ? ivory : dark, [x, 1.04, z], [.16, .085, .16]);
-        if (i%3===0 && Math.abs(i)<6) {
+        if (i%3===0 && Math.abs(i)<8) {
           cylinder(black,[x,1.09,z],.134,.098);
           cylinder(amber,[x,1.19,z],.097,.143);
           cylinder(graphite,[x,1.28,z],.114,.039);
@@ -713,12 +794,39 @@ export function createPlatform(THREE, mergeGeometries, scene) {
       }
     }
     for (let i=-2; i<=2; i++) {
-      spray.push([side*20.1,-1.66,i*9+.92]);
-      if (side<0) spray.push([i*7.7,-1.66,-24.6]);
+      spray.push([side*(DECK_HALF_WIDTH+2.1),-1.66,i*11.5+DECK_CENTER_Z]);
+      if (side<0) spray.push([i*9.2,-1.66,DECK_MIN_Z-.6]);
     }
   }
+  // Two new outer maintenance landings are built flush with the widened end
+  // lanes. Their exposed frames, drain grates and service cabinets add scale
+  // while leaving the existing central task routes clear.
+  for (const side of sides) {
+    const x=side*19.72, z=25.35;
+    box(graphite,[x,-.67,z],[4.48,1.18,4.54]);
+    box(dark,[x,-.035,z],[4.16,.09,4.27]);
+    box(steel,[x,.018,z],[3.96,.035,4.06]);
+    for (const t of sides) {
+      box(orange,[x+t*1.93,.044,z],[.09,.035,3.94]);
+      box(steel,[x+t*1.82,.09,z],[.055,.08,3.88]);
+      const cabinetX=x+t*1.16;
+      box(gunmetal,[cabinetX,.67,z-side*.54],[.86,1.24,1.18]);
+      box(black,[cabinetX,.74,z-side*1.15],[.66,.64,.035]);
+      box(cyan,[cabinetX,.84,z-side*1.18],[.43,.055,.025]);
+      for (let j=0;j<5;j++) box(steel,[cabinetX,.48+j*.095,z-side*1.2],[.48,.033,.026]);
+      cylinder(amber,[cabinetX,1.38,z-side*.58],.11,.12);
+      lamp([cabinetX,1.43,z-side*.58],1.4,'#ff9a43');
+    }
+    for (let j=-2;j<=2;j++) {
+      box(gunmetal,[x+j*.67,.075,z+side*1.43],[.48,.045,.48]);
+      for (const t of sides) cylinder(steel,[x+j*.67+t*.16,.105,z+side*1.43],.038,.025);
+    }
+    box(orange,[x,.119,z-side*1.89],[1.7,.032,.12]);
+    box(ivory,[x,.122,z-side*1.72],[.92,.028,.12]);
+  }
   for (const [i,[x, z, w, d, h]] of COVER.entries()) {
-    const stripe=consignments[i][2];
+    const cargoIndex=i%consignments.length;
+    const stripe=consignments[cargoIndex][2];
     const frontWidth = w-.64, panelHeight = h-.64;
     casing(dark, [x,h/2,z], [w-.15,h-.12,d-.24], .22);
     casing(steel, [x,h-.135,z], [w-.26,.235,d-.18], .11);
@@ -729,7 +837,7 @@ export function createPlatform(THREE, mergeGeometries, scene) {
       const edge = x + s*w/2;
       const ventX = x + s * frontWidth * .208;
       casing(black, [x, h/2, face-s*.105], [w-.49,h-.48,.096], .14);
-      add(cargoShapes[i],cargo,[x, h/2, face-s*.069], [frontWidth, panelHeight, .044]);
+      add(cargoShapes[cargoIndex],cargo,[x, h/2, face-s*.069], [frontWidth, panelHeight, .044]);
       lamp([x,h-.205,face+s*.023],1.14,'#84ddf8');
       for (let i = -2; i <= 2; i++) {
         const y = h/2 + panelHeight*(.09+i*.073);
@@ -1038,19 +1146,21 @@ export function createPlatform(THREE, mergeGeometries, scene) {
   // cast onto the landing deck while keeping self-shadow acne off its shell.
   flushBatches(true,false);
   section = cranes;
-  for (const s of sides) crane(s,s*24,s>0 ? -11 : -17);
+  for (const s of sides) crane(s,s*(DECK_HALF_WIDTH+8),s>0 ? -11 : -17);
   flushBatches(true);
   section = null;
   for (const s of sides) {
     for (let i = 0; i < 2; i++) {
-      const wx = (18.75 + i * .65) * s;
-      cylinder(i === 0 ? graphite : steel, [wx, .28, -1], .31, 46, [Math.PI/2, 0, 0]);
-      for (let iz = -23; iz <= 22; iz += 4.5) cylinder(orange, [wx, .28, iz], .345, .21, [Math.PI/2, 0, 0]);
+      const wx = (DECK_HALF_WIDTH + 1.55 + i * .65) * s;
+      cylinder(i === 0 ? graphite : steel, [wx, .28, DECK_CENTER_Z], .31, DECK_DEPTH, [Math.PI/2, 0, 0]);
+      for (let iz = DECK_MIN_Z+1; iz <= DECK_MAX_Z; iz += 4.5) cylinder(orange, [wx, .28, iz], .345, .21, [Math.PI/2, 0, 0]);
     }
-    for (let z = -23; z <= 22; z += 4.5) box(graphite, [18.65*s, -.21, z], [2.36, .49, .56]);
+    for (let z = DECK_MIN_Z+1; z <= DECK_MAX_Z; z += 4.5) box(graphite, [(DECK_HALF_WIDTH+1.15)*s, -.21, z], [2.36, .49, .56]);
   }
 
-  // A control room, hangar and radio masts behind the starting point.
+  // A control room, hangar and radio masts behind the starting point. Move
+  // this complex clear of the enlarged north service lane.
+  rigFrame.setPosition(0,0,7);
   box(graphite, [0, -1.45, 29], [38, 2.8, 14.3]);
   casing(dark, [0, 3.0, 30.5], [18, 6.25, 10], .76);
   casing(steel, [0, 3.15, 25.28], [11, 6.26, .52], .39);
@@ -1080,8 +1190,8 @@ export function createPlatform(THREE, mergeGeometries, scene) {
     for (let i = 0; i < 9; i++) box(orange,[s*4.98,.27+i*.55,24.46],[.43,.21,.026],[0,0,-s*.49]);
     cylinder(steel, [s * 6, 13.7, 29], .17, 8.1);
     cylinder(amber, [s * 6, 17.8, 29], .21, .37);
-    lamp([s*6,17.88,29],3.7,'#ff622b',1);
-    lamp([s*4.8,5.88,24.33],2.63,'#90e9ff');
+    lamp([s*6,17.88,36],3.7,'#ff622b',1);
+    lamp([s*4.8,5.88,31.33],2.63,'#90e9ff');
     for (const y of [11.2, 14.6]) {
       box(graphite, [s * 6, y, 29], [2.5, .19, .22]);
       beam(dark,[s*6,y+2.85,29],[s*7.11,y,29],.069);
@@ -1102,6 +1212,7 @@ export function createPlatform(THREE, mergeGeometries, scene) {
     }
   }
   flushBatches(true);
+  rigFrame.identity();
   section = horizon;
   // The outlying rigs face the supply lane. Their elevations are relative to
   // the local service deck, so ladders and stays always meet their landings.
