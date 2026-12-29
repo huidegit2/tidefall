@@ -24,6 +24,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Sync the offline game and refresh launch links
+        run: |
+          cp tidefall.html site/game.html
+          sed -i "s|href=\"game.html\"|href=\"game.html?v=$GITHUB_SHA\"|g" site/index.html
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
