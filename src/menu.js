@@ -26,8 +26,36 @@ delete preferences.pilotCover;
 let status = 'menu', checkpoint = null, lobby, arena, controls;
 let lastDraw = 0, mouseX = 0, mouseY = 0;
 // A narrow window or a tap on a convertible PC should not change input modes.
+// Phones/tablets report a coarse primary pointer; on those, touch controls
+// turn on automatically and the game asks for landscape.
 const hasDigitizer=navigator.maxTouchPoints>0;
+const isMobile=hasDigitizer && matchMedia('(pointer: coarse)').matches;
+if (isMobile) preferences.touchControls=true;
 let touch = hasDigitizer && preferences.touchControls===true;
+async function lockLandscape() {
+  if (!isMobile) return;
+  try { await screen.orientation?.lock?.('landscape'); } catch {}
+}
+async function ensureLandscape() {
+  if (!isMobile) return;
+  try {
+    if (!document.fullscreenElement && document.fullscreenEnabled)
+      await document.documentElement.requestFullscreen();
+  } catch {}
+  await lockLandscape();
+}
+function syncOrientationHint() {
+  if (!isMobile) return;
+  let hint=$('orientationHint');
+  if (!hint) {
+    hint=document.createElement('div');
+    hint.id='orientationHint';
+    hint.textContent='请横屏游玩 · 触屏虚拟按键已开启';
+    hint.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;background:rgba(6,38,48,.88);color:#a8ffd4;border:1px solid rgba(128,226,221,.6);border-radius:999px;padding:6px 14px;font-size:13px;letter-spacing:.05em;white-space:nowrap';
+    document.body.append(hint);
+  }
+  hint.hidden=innerWidth>=innerHeight;
+}
 const show = id => { if (!$(id).open) $(id).showModal(); };
 const closeDialogs = () => document.querySelectorAll('dialog[open]').forEach(box => box.close());
 
@@ -132,7 +160,7 @@ function toggleCover() {
 async function fullscreen() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
+    else { await document.documentElement.requestFullscreen(); await lockLandscape(); }
   } catch { $('fullBtn').hidden = true; }
 }
 
@@ -142,6 +170,12 @@ async function boot() {
   arena.resize();
   lobby=createLobby();
   syncPreferences();
+  syncOrientationHint();
+  lockLandscape();
+  addEventListener('resize',syncOrientationHint);
+  screen.orientation?.addEventListener?.('change',syncOrientationHint);
+  // Orientation lock usually needs fullscreen + a user gesture on mobile.
+  addEventListener('pointerdown',() => ensureLandscape(),{once:true});
   checkpoint = loadCheckpoint();
   bindTitle();
   bindArmory();
@@ -177,8 +211,8 @@ async function boot() {
   $('briefBtn').onclick = () => show('briefScreen');
   $('briefCloseBtn').onclick = () => $('briefScreen').close();
   $('newBtn').onclick = () => show('confirmNew');
-  $('startBtn').onclick = $('briefStartBtn').onclick = $('retryBtn').onclick = $('restartBtn').onclick = () => deploy(checkpoint);
-  $('confirmBtn').onclick = () => deploy(null);
+  $('startBtn').onclick = $('briefStartBtn').onclick = $('retryBtn').onclick = $('restartBtn').onclick = () => { ensureLandscape(); deploy(checkpoint); };
+  $('confirmBtn').onclick = () => { ensureLandscape(); deploy(null); };
   $('pauseBtn').onclick = () => pauseGame();
   $('resumeBtn').onclick = () => resumeGame();
   $('backBtn').onclick = $('quitBtn').onclick = () => returnToTitle();
