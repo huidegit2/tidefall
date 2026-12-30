@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/media/titan-storm-deck.webp" width="100%" alt="暴雨中的巨型救援机甲，胸口亮起橙色核心，站在海上平台"><br><strong>风暴逼近海上平台。驾驶机甲，穿越六个战区，救回被困船员。</strong></p>
 
-<p align="center"><a href="https://huidegit2.github.io/tidefall/"><img src="https://img.shields.io/badge/立即游玩-GitHub%20Pages-f4a83b?style=for-the-badge" alt="GitHub Pages 在线游戏"></a> <a href="https://github.com/huidegit2/tidefall/blob/main/tidefall.html"><img src="https://img.shields.io/badge/离线单文件-下载-8fd9e9?style=for-the-badge" alt="单文件游戏"></a></p>
+<p align="center"><a href="https://huihui.ai.studio/"><img src="https://img.shields.io/badge/立即游玩-在线游玩-f4a83b?style=for-the-badge" alt="在线游玩"></a> <a href="https://github.com/huidegit2/tidefall/blob/main/tidefall.html"><img src="https://img.shields.io/badge/离线单文件-下载-8fd9e9?style=for-the-badge" alt="单文件游戏"></a></p>
 
 **沉潮 · TIDEFALL** 是一款原创中文 3D 科幻机甲 FPS。穿上救援机甲，深入风暴中的海上平台，重新接通电源和通信，击退深海自动机并救回被困船员。游戏支持桌面与手机浏览器，完整战役也可下载为单个离线 HTML 文件。
 
@@ -29,8 +29,8 @@
 
 ## 开始游戏
 
-- [在线游玩 · GitHub Pages](https://huidegit2.github.io/tidefall/)
-- [直接进入游戏](https://huidegit2.github.io/tidefall/game.html)
+- [在线游玩](https://huihui.ai.studio/)
+- [直接进入游戏](https://huihui.ai.studio/)
 - [下载单文件离线游戏](https://github.com/huidegit2/tidefall/raw/refs/heads/main/tidefall.html)
 - [查看更新记录](CHANGELOG.md)
 
@@ -38,7 +38,7 @@
 
 单文件版将图像、字体、音乐和语音资源全部内嵌，可断网启动。下载 tidefall.html 后，用桌面或手机浏览器打开即可。部分浏览器会因本地文件安全策略禁用 Pointer Lock，此时仍可自由移动鼠标转向。
 
-在线版由 GitHub Pages 托管。若刚更新后仍看到旧页面，可强制刷新或通过上面的“直接进入游戏”链接重新打开。
+在线版由 huihui.ai.studio 托管。若刚更新后仍看到旧页面，可强制刷新或通过上面的“直接进入游戏”链接重新打开。
 
 ## 操作方式
 
